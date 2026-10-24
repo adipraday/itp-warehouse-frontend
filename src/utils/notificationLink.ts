@@ -27,6 +27,8 @@ export function getNotificationPath(n: AppNotification, opts: { canViewCashHisto
       return id ? `/stock-opnames/${id}` : null
     case 'stock_transfer':
       return id ? `/stock-transfers/${id}` : null
+    case 'item_request':
+      return id ? `/item-requests?id=${id}` : '/item-requests'
     case 'purchase_payment':
       return n.data?.invoice_id ? `/purchases/${n.data.invoice_id}` : null
     case 'low_stock':

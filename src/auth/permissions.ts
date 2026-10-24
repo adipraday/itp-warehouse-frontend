@@ -28,6 +28,7 @@ export type Resource =
   | 'purchases'
   | 'returns'
   | 'payments'
+  | 'item-requests'
 
 /**
  * Terjemahan matrix role §5 frontend-integration-guide.md. `complete`/`cancel` diperlakukan
@@ -67,6 +68,8 @@ const WRITE_MATRIX: Record<Resource, Role[]> = {
   // waktu itu diimplementasikan di Fase 19 (diskon/kembalian/metode bayar) — matrix ini nggak
   // ikut di-update walau kodenya sendiri (PaymentFormModal dkk) udah dibangun buat kasir.
   payments: ['super-admin', 'admin-bu', 'admin-warehouse', 'finance', 'kasir-sales'],
+  // Permintaan barang ke gudang (2026-10-24): semua peran kerja boleh mengajukan; owner hanya melihat.
+  'item-requests': ['super-admin', 'admin-bu', 'admin-warehouse', 'staff-gudang', 'kasir-sales', 'purchasing', 'finance'],
 }
 
 const APPROVE_MATRIX: Partial<Record<Resource, Role[]>> = {
@@ -112,6 +115,12 @@ export function usePermissions() {
     return !!role && ['super-admin', 'admin-bu', 'admin-warehouse', 'finance'].includes(role)
   }
 
+  // Sisi gudang pada permintaan barang (proses / penuhi / tolak) — sama seperti backend `item-requests.handle`.
+  // Per permintaan, admin-warehouse/staff-gudang juga harus di-assign ke gudang tujuannya; backend yang memutuskan.
+  function canHandleItemRequests(): boolean {
+    return !!role && ['super-admin', 'admin-bu', 'admin-warehouse', 'staff-gudang'].includes(role)
+  }
+
   function canViewHpp(): boolean {
     return !!role && HPP_ROLES.includes(role)
   }
@@ -139,5 +148,5 @@ export function usePermissions() {
     return role === 'super-admin' || role === 'owner' || role === 'admin-bu'
   }
 
-  return { role, userId: user?.id, canRefundPurchase, canWrite, canExportItems, canApprove, canSubmit, canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights }
+  return { role, userId: user?.id, canRefundPurchase, canHandleItemRequests, canWrite, canExportItems, canApprove, canSubmit, canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights }
 }

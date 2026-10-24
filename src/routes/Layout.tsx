@@ -88,6 +88,7 @@ function buildNavGroups(
         { to: '/outbounds', label: translate('Barang Keluar') },
         { to: '/stock-transfers', label: translate('Transfers') },
         { to: '/stock-opnames', label: translate('Opname') },
+        { to: '/item-requests', label: translate('Permintaan Barang') },
       ],
     },
     {

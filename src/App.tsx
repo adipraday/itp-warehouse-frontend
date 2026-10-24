@@ -25,6 +25,7 @@ import InventoryTransactionListPage from './features/inventoryTransactions/Inven
 import InventoryTransactionFormPage from './features/inventoryTransactions/InventoryTransactionFormPage'
 import InventoryTransactionDetailPage from './features/inventoryTransactions/InventoryTransactionDetailPage'
 import InventoryTransactionPrintPage from './features/inventoryTransactions/InventoryTransactionPrintPage'
+import ItemRequestListPage from './features/itemRequests/ItemRequestListPage'
 import StockTransferListPage from './features/stockTransfers/StockTransferListPage'
 import StockTransferFormPage from './features/stockTransfers/StockTransferFormPage'
 import StockTransferDetailPage from './features/stockTransfers/StockTransferDetailPage'
@@ -165,6 +166,7 @@ export default function App() {
                 element={<InventoryTransactionFormPage kind="outbound" title={t('Barang Keluar')} />}
               />
 
+              <Route path="/item-requests" element={<ItemRequestListPage />} />
               <Route path="/stock-transfers" element={<StockTransferListPage />} />
               <Route path="/stock-transfers/new" element={<StockTransferFormPage />} />
               <Route path="/stock-transfers/:id" element={<StockTransferDetailPage />} />

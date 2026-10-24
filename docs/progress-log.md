@@ -1769,3 +1769,20 @@ tidak butuh kamus; hanya `src/i18n/en.ts` (kunci → padanan Inggris) yang dipel
 
 Yang **belum** ikut berganti bahasa: notifikasi (judul/isi disimpan server dalam Indonesia saat dibuat), dan pesan error mentah dari server yang tidak punya padanan di `ERROR_MESSAGES`
 (sebagian besar sudah berbahasa Inggris). Aplikasi Android belum punya pengalih bahasa.
+
+## Fase 41 — Permintaan barang ke gudang + API integrasi (2026-10-24)
+
+Fitur baru **Permintaan Barang** (menu *Transaksi Inventory → Permintaan Barang*, rute `/item-requests`): siapa pun di satu business unit bisa meminta sesuatu dari gudang, dan sisi
+gudang menindaklanjutinya. Sifatnya catatan bebas — tidak terikat ke master item atau stok; memenuhinya tetap lewat Barang Keluar / Transfer yang sudah ada.
+
+- **Form pengajuan hanya satu kolom: deskripsi kebutuhan.** Subjek dibuat backend dari baris pertama deskripsi; peminta diambil dari akun yang login (`requester_name` = nama akun, `requested_by` dari token).
+- **Daftar**: filter status (bawaan "Masih berjalan" = OPEN + IN_PROGRESS), pencarian (nomor, subjek, deskripsi, peminta), "Permintaan saya saja". Klik baris membuka detail; `?id=` membuka detail langsung (dari notifikasi).
+- **Status**: `OPEN → IN_PROGRESS → FULFILLED`, atau `REJECTED` (alasan wajib) / `CANCELLED`. Sisi gudang (admin-bu, admin-warehouse, staff-gudang) bisa Proses / Tandai Terpenuhi / Tolak / Batalkan;
+  peminta hanya bisa membatalkan miliknya selama masih OPEN. admin-warehouse/staff-gudang hanya untuk permintaan yang ditujukan ke gudangnya atau yang tanpa gudang tujuan. Owner hanya melihat.
+- **Notifikasi**: permintaan baru → admin-bu + admin-warehouse/staff-gudang gudang tujuan (atau seluruh BU kalau tanpa gudang tujuan); perubahan status → peminta. Klik notifikasi membuka detailnya.
+- **API untuk sistem eksternal**: endpoint yang sama (`/api/item-requests`, Bearer token akun integrasi) dengan `source` dan `external_ref` — `external_ref` unik per BU sehingga POST ulang aman
+  (balasan `200` + `meta.duplicate`), `GET ?external_ref=` untuk cek status. Panduan lengkap + contoh curl di `backend/docs/api-documentation.md` §21.
+
+Backend: migrasi `202610240001_add_item_requests.js`, modul `src/modules/item-requests/*`, role-matrix `item-requests` (write: semua peran kerja; handle: admin-bu/admin-warehouse/staff-gudang); 554 tes.
+SQL-nya diuji di MariaDB lokal sementara (bukan produksi): pembuatan, `external_ref` ganda termasuk 4 POST balapan, isolasi BU, filter/paginasi, alur status, dua penindak berebut, penerima notifikasi.
+Belum ada di Android.
