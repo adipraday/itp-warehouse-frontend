@@ -59,15 +59,16 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 // daftar hanya membawa id); tidak ada data yang diubah dari sini — ledger bersifat baca-saja.
 export function StockMutationDetailModal({ mutation, onClose }: StockMutationDetailModalProps) {
   const { t } = useI18n()
+  // Baris dari daftar sudah membawa nama item/gudang; lookup per id hanya cadangan kalau tidak ada.
   const { data: warehouse } = useQuery({
     queryKey: ['warehouses', mutation?.warehouse_id],
     queryFn: () => getWarehouse(mutation?.warehouse_id as number),
-    enabled: !!mutation,
+    enabled: !!mutation && !mutation.warehouse_name,
   })
   const { data: item } = useQuery({
     queryKey: ['items', mutation?.item_id],
     queryFn: () => getItem(mutation?.item_id as number),
-    enabled: !!mutation,
+    enabled: !!mutation && !mutation.item_name,
   })
 
   const m = mutation
@@ -86,18 +87,26 @@ export function StockMutationDetailModal({ mutation, onClose }: StockMutationDet
               {translate(TYPE_LABEL[m.type])} <span className="font-mono text-xs text-slate-400">({m.type})</span>
             </Row>
             <Row label={t('Gudang')}>
-              {warehouse ? `${warehouse.data.code} — ${warehouse.data.name}` : t('Warehouse #{warehouse_id}', { warehouse_id: m.warehouse_id })}
+              {m.warehouse_name
+                ? `${m.warehouse_code} — ${m.warehouse_name}`
+                : warehouse
+                  ? `${warehouse.data.code} — ${warehouse.data.name}`
+                  : t('Warehouse #{warehouse_id}', { warehouse_id: m.warehouse_id })}
             </Row>
             <Row label={t('Item')}>
               <Link to={`/items/${m.item_id}`} className="text-blue-600 hover:underline" onClick={onClose}>
-                {item ? `${item.data.sku} — ${item.data.name}` : t('Item #{item_id}', { item_id: m.item_id })}
+                {m.item_name
+                  ? `${m.item_sku} — ${m.item_name}`
+                  : item
+                    ? `${item.data.sku} — ${item.data.name}`
+                    : t('Item #{item_id}', { item_id: m.item_id })}
               </Link>
             </Row>
             <Row label={t('Perubahan stok')}>
               <span className={isIn ? 'text-emerald-600' : 'text-red-600'}>
                 {isIn ? '+' : '-'}
                 {formatNumber(m.quantity)}
-                {item ? ` ${item.data.unit}` : ''}
+                {m.item_unit ?? item?.data.unit ? ` ${m.item_unit ?? item?.data.unit}` : ''}
               </span>
             </Row>
             <Row label={t('Total nilai (cost)')}>{formatRupiah(m.total_cost)}</Row>

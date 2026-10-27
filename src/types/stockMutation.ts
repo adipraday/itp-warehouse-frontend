@@ -5,7 +5,13 @@ export type StockMutationSourceType = 'INVENTORY_TRANSACTION' | 'RETURN' | 'STOC
 export interface StockMutation {
   id: number
   warehouse_id: number
+  // Nama ikut di daftar/detail (backend 2026-10-27) supaya baris terbaca tanpa lookup per id.
+  warehouse_code?: string | null
+  warehouse_name?: string | null
   item_id: number
+  item_sku?: string | null
+  item_name?: string | null
+  item_unit?: string | null
   type: StockMutationType
   direction: StockMutationDirection
   quantity: number

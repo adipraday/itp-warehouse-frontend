@@ -64,6 +64,20 @@ export default function StockMutationListPage() {
 
   const columns: DataTableColumn<StockMutation>[] = [
     { key: 'occurred_at', header: t('Waktu'), render: (row) => formatTimestamp(row.occurred_at) },
+    {
+      key: 'item',
+      header: t('Item'),
+      render: (row) =>
+        row.item_name ? (
+          <div className="max-w-xs">
+            <div className="truncate font-medium text-slate-900">{row.item_name}</div>
+            <div className="font-mono text-xs text-slate-500">{row.item_sku}</div>
+          </div>
+        ) : (
+          <span className="text-slate-500">{t('Item #{item_id}', { item_id: row.item_id })}</span>
+        ),
+    },
+    { key: 'warehouse', header: t('Gudang'), render: (row) => row.warehouse_name ?? `#${row.warehouse_id}` },
     { key: 'type', header: t('Tipe'), render: (row) => row.type },
     {
       key: 'direction',
