@@ -1104,4 +1104,12 @@ export const en: Record<string, string> = {
   'Nomor, subjek, deskripsi, peminta': 'Number, subject, description, requester',
   'Permintaan saya saja': 'My requests only',
   'Belum ada permintaan barang.': 'No item requests yet.',
+  'Stok Tersedia': 'Available Stock',
+  'Pilih warehouse asal dulu untuk melihat stok tersedia per item.': 'Select the source warehouse first to see the available stock per item.',
+  'Item ini belum punya stok di warehouse asal.': 'This item has no stock at the source warehouse yet.',
+  'Melebihi stok tersedia ({available}).': 'Exceeds the available stock ({available}).',
+  'Total qty item ini di semua baris ({total}) melebihi stok tersedia ({available}).': 'The total quantity of this item across all lines ({total}) exceeds the available stock ({available}).',
+  'Qty melebihi stok tersedia di warehouse asal. Periksa baris yang ditandai merah.': 'The quantity exceeds the available stock at the source warehouse. Check the lines marked in red.',
+  '{item} (tersedia {available}, diminta {requested})': '{item} (available {available}, requested {requested})',
+  'Stok warehouse asal tidak cukup: {items}': 'Insufficient stock at the source warehouse: {items}',
 }

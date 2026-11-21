@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { WarehouseSelect } from '../../components/WarehouseSelect'
 import { ItemPicker } from '../../components/ItemPicker'
 import { TextField, TextareaField } from '../../components/FormField'
 import { useToast } from '../../hooks/useToast'
-import { getErrorMessage } from '../../api/errors'
+import { ApiError, getErrorMessage } from '../../api/errors'
 import { todayISO } from '../../utils/date'
+import { formatNumber } from '../../utils/money'
+import { listStocks } from '../../api/stocks'
 import { createStockTransfer, getStockTransfer, updateStockTransfer } from '../../api/stockTransfers'
 import type { StockTransferDetailInput } from '../../types/stockTransfer'
 import { useI18n } from '../../i18n/useI18n'
@@ -16,11 +18,30 @@ interface DetailRow {
   key: number
   item_id: number | null
   quantity: string
+  // "SKU — nama", cuma buat pesan error (backend cuma kirim item_id). Kosong kalau item dipilih
+  // sebelum label-nya sempat diisi.
+  label: string
+}
+
+interface StockShortage {
+  item_id: number
+  requested: number
+  available: number
 }
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, quantity: '1' }
+  return { key: rowKeySeq++, item_id: null, quantity: '1', label: '' }
+}
+
+// Isi `error.details` dari 409 INSUFFICIENT_STOCK (api-documentation.md §12): [{ item_id, requested, available }].
+function readShortages(details: unknown[]): StockShortage[] {
+  return details.flatMap((d) => {
+    const row = d as Partial<StockShortage> | null
+    return row && typeof row.item_id === 'number'
+      ? [{ item_id: row.item_id, requested: Number(row.requested) || 0, available: Number(row.available) || 0 }]
+      : []
+  })
 }
 
 export default function StockTransferFormPage() {
@@ -58,10 +79,48 @@ export default function StockTransferFormPage() {
       setReversalOfId(doc.reversal_of_transfer_id ? String(doc.reversal_of_transfer_id) : '')
       setReversalReason(doc.reversal_reason ?? '')
       if (doc.details && doc.details.length > 0) {
-        setRows(doc.details.map((d) => ({ key: rowKeySeq++, item_id: d.item_id, quantity: String(d.quantity) })))
+        setRows(
+          doc.details.map((d) => ({
+            key: rowKeySeq++,
+            item_id: d.item_id,
+            quantity: String(d.quantity),
+            label: `${d.sku} — ${d.name}`,
+          })),
+        )
       }
     }
   }, [existing])
+
+  // Stok warehouse asal per item yang dipilih — backend menolak transfer yang melebihi stok ini
+  // (409 INSUFFICIENT_STOCK, api-documentation.md §12), jadi ditampilkan & dicek di form sebelum
+  // kirim. Satu query per item (bukan satu daftar stok penuh) dan kuncinya sama dengan form opname,
+  // jadi cache-nya dipakai bersama. `available` cuma terisi kalau stoknya sudah terbaca: kalau
+  // query gagal/belum selesai, form tidak menebak dan backend tetap jadi penentu akhir.
+  const itemIds = [...new Set(rows.flatMap((r) => (r.item_id === null ? [] : [r.item_id])))]
+  const stockQueries = useQueries({
+    queries: itemIds.map((itemId) => ({
+      queryKey: ['stocks', sourceId, itemId],
+      queryFn: () => listStocks({ warehouse_id: sourceId as number, item_id: itemId }),
+      enabled: sourceId !== null,
+    })),
+  })
+  const available = new Map<number, number>()
+  itemIds.forEach((itemId, i) => {
+    const data = stockQueries[i]?.data
+    if (sourceId !== null && data) available.set(itemId, data.data[0]?.quantity ?? 0)
+  })
+
+  // Item yang sama di beberapa baris dijumlahkan, sama seperti backend.
+  const totals = new Map<number, number>()
+  const lineCounts = new Map<number, number>()
+  for (const r of rows) {
+    if (r.item_id === null) continue
+    totals.set(r.item_id, (totals.get(r.item_id) ?? 0) + (Number(r.quantity) || 0))
+    lineCounts.set(r.item_id, (lineCounts.get(r.item_id) ?? 0) + 1)
+  }
+  const overItemIds = new Set(
+    itemIds.filter((itemId) => available.has(itemId) && (totals.get(itemId) ?? 0) > (available.get(itemId) ?? 0)),
+  )
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -85,6 +144,23 @@ export default function StockTransferFormPage() {
       navigate(`/stock-transfers/${res.data.id}`)
     },
     onError: (err) => {
+      // Stok bisa berubah antara angka di layar dan klik Simpan (atau form belum sempat membaca
+      // stoknya): backend yang jadi penentu. Segarkan angka stok di baris dan sebut item yang kurang.
+      const shortages = err instanceof ApiError && err.code === 'INSUFFICIENT_STOCK' ? readShortages(err.details) : []
+      if (shortages.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['stocks'] })
+        const items = shortages
+          .map((s) =>
+            t('{item} (tersedia {available}, diminta {requested})', {
+              item: rows.find((r) => r.item_id === s.item_id)?.label || `#${s.item_id}`,
+              available: formatNumber(s.available),
+              requested: formatNumber(s.requested),
+            }),
+          )
+          .join('; ')
+        toast.show(t('Stok warehouse asal tidak cukup: {items}', { items }), 'error')
+        return
+      }
       toast.show(getErrorMessage(err), 'error')
     },
   })
@@ -102,6 +178,10 @@ export default function StockTransferFormPage() {
     const validRows = rows.filter((r) => r.item_id !== null && Number(r.quantity) > 0)
     if (validRows.length === 0) {
       toast.show(t('Minimal 1 baris item dengan quantity valid.'), 'error')
+      return
+    }
+    if (overItemIds.size > 0) {
+      toast.show(t('Qty melebihi stok tersedia di warehouse asal. Periksa baris yang ditandai merah.'), 'error')
       return
     }
     if (isReversal && !reversalReason.trim()) {
@@ -218,33 +298,28 @@ export default function StockTransferFormPage() {
             </button>
           </div>
 
+          {sourceId === null && (
+            <p className="mb-2 text-xs text-slate-500">{t('Pilih warehouse asal dulu untuk melihat stok tersedia per item.')}</p>
+          )}
+
           <div className="space-y-3">
-            {rows.map((row) => (
-              <div key={row.key} className="grid grid-cols-12 items-end gap-3 rounded-lg border border-slate-200 p-3">
-                <div className="col-span-8">
-                  <ItemPicker value={row.item_id} onChange={(itemId) => updateRow(row.key, { item_id: itemId })} />
-                </div>
-                <div className="col-span-3">
-                  <TextField
-                    label={t('Qty')}
-                    type="number"
-                    min={0}
-                    value={row.quantity}
-                    onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
-                  />
-                </div>
-                <div className="col-span-1 pb-2 text-right">
-                  <button
-                    type="button"
-                    onClick={() => removeRow(row.key)}
-                    disabled={rows.length === 1}
-                    className="text-sm text-red-600 hover:underline disabled:opacity-30"
-                  >
-                    {t('Hapus')}
-                  </button>
-                </div>
-              </div>
-            ))}
+            {rows.map((row) => {
+              const rowAvailable = row.item_id === null ? undefined : available.get(row.item_id)
+              const over = row.item_id !== null && overItemIds.has(row.item_id)
+              return (
+                <TransferFormRow
+                  key={row.key}
+                  row={row}
+                  available={rowAvailable}
+                  over={over}
+                  total={row.item_id === null ? 0 : (totals.get(row.item_id) ?? 0)}
+                  sharedItem={row.item_id !== null && (lineCounts.get(row.item_id) ?? 0) > 1}
+                  onChange={(patch) => updateRow(row.key, patch)}
+                  onRemove={() => removeRow(row.key)}
+                  canRemove={rows.length > 1}
+                />
+              )
+            })}
           </div>
         </div>
 
@@ -264,6 +339,73 @@ export default function StockTransferFormPage() {
           </button>
         </div>
       </form>
+    </div>
+  )
+}
+
+interface TransferFormRowProps {
+  row: DetailRow
+  // undefined = stok belum terbaca (warehouse asal belum dipilih, item belum dipilih, atau query belum/gagal).
+  available: number | undefined
+  over: boolean
+  // Jumlah qty item ini di SEMUA baris, dan apakah item yang sama muncul di lebih dari satu baris.
+  total: number
+  sharedItem: boolean
+  onChange: (patch: Partial<DetailRow>) => void
+  onRemove: () => void
+  canRemove: boolean
+}
+
+function TransferFormRow({ row, available, over, total, sharedItem, onChange, onRemove, canRemove }: TransferFormRowProps) {
+  const { t } = useI18n()
+
+  let problem = ''
+  if (over && available !== undefined) {
+    if (available === 0) problem = t('Item ini belum punya stok di warehouse asal.')
+    else if (sharedItem)
+      problem = t('Total qty item ini di semua baris ({total}) melebihi stok tersedia ({available}).', {
+        total: formatNumber(total),
+        available: formatNumber(available),
+      })
+    else problem = t('Melebihi stok tersedia ({available}).', { available: formatNumber(available) })
+  }
+
+  return (
+    <div
+      className={`grid grid-cols-12 items-end gap-3 rounded-lg border p-3 ${over ? 'border-red-300 bg-red-50/40' : 'border-slate-200'}`}
+    >
+      <div className="col-span-6">
+        <ItemPicker
+          value={row.item_id}
+          onChange={(itemId, item) => onChange({ item_id: itemId, label: item ? `${item.sku} — ${item.name}` : '' })}
+        />
+      </div>
+      <div className="col-span-2">
+        <span className="block text-sm font-medium text-slate-700">{t('Stok Tersedia')}</span>
+        <p className={`mt-1 py-2 text-sm ${over ? 'font-medium text-red-600' : 'text-slate-500'}`}>
+          {available === undefined ? '-' : formatNumber(available)}
+        </p>
+      </div>
+      <div className="col-span-3">
+        <TextField
+          label={t('Qty')}
+          type="number"
+          min={0}
+          value={row.quantity}
+          onChange={(e) => onChange({ quantity: e.target.value })}
+        />
+      </div>
+      <div className="col-span-1 pb-2 text-right">
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={!canRemove}
+          className="text-sm text-red-600 hover:underline disabled:opacity-30"
+        >
+          {t('Hapus')}
+        </button>
+      </div>
+      {problem && <p className="col-span-12 text-xs text-red-600">{problem}</p>}
     </div>
   )
 }
