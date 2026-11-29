@@ -10,7 +10,7 @@ import { COMPANY_NAME, SUPPORT_EMAIL, SUPPORT_PHONE } from '../config/company'
 import { useI18n } from '../i18n/useI18n'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { translate } from '../i18n/i18n'
-import { SubscriptionBanner, SubscriptionRequiredDialog } from '../features/subscriptions/SubscriptionNotice'
+import { SubscriptionRequiredDialog } from '../features/subscriptions/SubscriptionNotice'
 
 interface NavItem {
   to: string
@@ -28,10 +28,8 @@ function buildNavGroups(
   canViewActivityLogs: boolean,
   canViewOwnerInsights: boolean,
   canViewSubscription: boolean,
-  canManageSubscriptions: boolean,
 ): NavGroup[] {
-  // Grup Administrasi: manajemen user (super-admin/admin-bu) + langganan (owner/admin-bu melihat
-  // paket company-nya, super-admin mengelola semua company).
+  // Grup Administrasi: manajemen user (super-admin/admin-bu) + paket langganan company (owner/admin-bu).
   const adminItems: NavItem[] = [
     ...(canManageUsers
       ? [
@@ -39,8 +37,7 @@ function buildNavGroups(
           { to: '/warehouse-assignments', label: translate('Assign Staff') },
         ]
       : []),
-    ...(canViewSubscription ? [{ to: '/subscription', label: translate('Langganan') }] : []),
-    ...(canManageSubscriptions ? [{ to: '/admin/subscriptions', label: translate('Langganan Pelanggan') }] : []),
+    ...(canViewSubscription ? [{ to: '/subscription', label: translate('Paket Langganan') }] : []),
   ]
 
   return [
@@ -120,15 +117,13 @@ export default function Layout() {
   const location = useLocation()
   const navigate = useNavigate()
   const { user, logout } = useAuth()
-  const { canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights, canViewSubscription, canManageSubscriptions } =
-    usePermissions()
+  const { canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights, canViewSubscription } = usePermissions()
   const navGroups = buildNavGroups(
     canViewHpp(),
     canManageUsers(),
     canViewActivityLogs(),
     canViewOwnerInsights(),
     canViewSubscription(),
-    canManageSubscriptions(),
   )
 
   // Status koneksi backend di footer — polling ringan tiap 30 detik, tidak retry (kalau
@@ -273,7 +268,6 @@ export default function Layout() {
       </aside>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8 print:max-w-none print:p-0">
-        <SubscriptionBanner />
         <Outlet />
       </main>
       <SubscriptionRequiredDialog />

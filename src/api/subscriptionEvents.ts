@@ -1,8 +1,8 @@
 import type { ApiErrorBody } from '../types/common'
 
-// Backend menjawab 402 kalau langganan company tidak mencakup aksi itu (berakhir, fitur di luar
-// paket, kuota penuh). client.ts memancarkan event ini untuk setiap 402 supaya satu dialog global
-// (SubscriptionRequiredDialog di Layout) bisa menawarkan "perpanjang / upgrade", di halaman mana pun
+// Backend menjawab 402 kalau paket company tidak mencakup aksi itu (fitur di luar paket, kuota penuh).
+// client.ts memancarkan event ini untuk setiap 402 supaya satu dialog global
+// (SubscriptionRequiredDialog di Layout) bisa menawarkan "upgrade paket", di halaman mana pun
 // asal error-nya. Pemanggil tetap menerima ApiError seperti biasa.
 export const SUBSCRIPTION_REQUIRED_EVENT = 'warkas:subscription-required'
 

@@ -94,8 +94,8 @@ async function request<T>(
       window.location.href = '/access-notice'
     }
 
-    // Paket langganan (2026-11-29): langganan berakhir / fitur di luar paket / kuota penuh. Dialog
-    // global di Layout menawarkan perpanjang/upgrade; pemanggil tetap menerima error-nya.
+    // Paket langganan: fitur di luar paket / kuota penuh. Dialog global di Layout menawarkan upgrade;
+    // pemanggil tetap menerima error-nya.
     if (res.status === 402) {
       emitSubscriptionRequired(errorBody)
     }

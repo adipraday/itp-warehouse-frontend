@@ -148,17 +148,11 @@ export function usePermissions() {
     return role === 'super-admin' || role === 'owner' || role === 'admin-bu'
   }
 
-  // Paket langganan (2026-11-29). Halaman "Langganan" (paket, pemakaian, tagihan) untuk pemegang
-  // keputusan pembelian: owner dan admin-bu. Backend membuka GET /subscription untuk semua role, tapi
-  // staf tidak perlu melihat harga/tagihan — mereka cukup melihat banner kalau langganan habis.
+  // Halaman "Paket Langganan" (paket dari billing, fitur, pemakaian vs batas) untuk pemegang keputusan
+  // pembelian: owner dan admin-bu. Paket & tagihan sendiri diatur di admin center (billing).
   function canViewSubscription(): boolean {
     return role === 'owner' || role === 'admin-bu'
   }
 
-  // Back-office penagihan semua company (/api/admin/*) — super-admin saja, sama dengan backend.
-  function canManageSubscriptions(): boolean {
-    return role === 'super-admin'
-  }
-
-  return { role, userId: user?.id, canViewSubscription, canManageSubscriptions, canRefundPurchase, canHandleItemRequests, canWrite, canExportItems, canApprove, canSubmit, canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights }
+  return { role, userId: user?.id, canViewSubscription, canRefundPurchase, canHandleItemRequests, canWrite, canExportItems, canApprove, canSubmit, canViewHpp, canManageUsers, canViewActivityLogs, canViewOwnerInsights }
 }

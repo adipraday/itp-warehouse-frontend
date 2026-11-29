@@ -27,9 +27,6 @@ const STATUS_STYLES: Record<string, string> = {
   // Pembelian: tahap persetujuan gudang (turunan dari status + receipt_status, bukan status dokumen).
   'MENUNGGU PERSETUJUAN': 'bg-amber-100 text-amber-700',
   'DITERIMA SEBAGIAN': 'bg-blue-100 text-blue-700',
-  // Tagihan langganan (PAID/CANCELLED memakai warna di atas) dan status langganan.
-  PENDING: 'bg-amber-100 text-amber-700',
-  TRIAL: 'bg-blue-100 text-blue-700',
 }
 
 export function StatusBadge({ status }: { status: string }) {
