@@ -51,11 +51,14 @@ import StuckQueuePage from './features/ownerInsights/StuckQueuePage'
 import ReceivablesPage from './features/ownerInsights/ReceivablesPage'
 import UnusualActivityPage from './features/ownerInsights/UnusualActivityPage'
 import NotificationListPage from './features/notifications/NotificationListPage'
+import SubscriptionPage from './features/subscriptions/SubscriptionPage'
+import SubscriptionAdminPage from './features/subscriptions/admin/SubscriptionAdminPage'
 import { useI18n } from './i18n/useI18n'
 
 export default function App() {
   const { t } = useI18n()
-  const { canManageUsers, canViewActivityLogs, canViewOwnerInsights, canExportItems } = usePermissions()
+  const { canManageUsers, canViewActivityLogs, canViewOwnerInsights, canExportItems, canViewSubscription, canManageSubscriptions } =
+    usePermissions()
 
   return (
     <BrowserRouter>
@@ -108,6 +111,15 @@ export default function App() {
                 <Route path="/stuck-queue" element={<StuckQueuePage />} />
                 <Route path="/receivables" element={<ReceivablesPage />} />
                 <Route path="/unusual-activity" element={<UnusualActivityPage />} />
+              </Route>
+
+              {/* Paket langganan (2026-11-29): owner/admin-bu melihat paket, pemakaian & tagihan
+                  company-nya; super-admin mengelola langganan & tagihan semua company. */}
+              <Route element={<RequirePermission allowed={canViewSubscription()} />}>
+                <Route path="/subscription" element={<SubscriptionPage />} />
+              </Route>
+              <Route element={<RequirePermission allowed={canManageSubscriptions()} />}>
+                <Route path="/admin/subscriptions" element={<SubscriptionAdminPage />} />
               </Route>
 
               <Route element={<RequirePermission allowed={canManageUsers()} />}>

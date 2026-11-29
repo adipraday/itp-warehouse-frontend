@@ -61,6 +61,16 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // pesan generik ini (lihat `ItemImportPage.tsx`).
   IMPORT_VALIDATION_FAILED: tk('Ada baris yang gagal validasi. Perbaiki file lalu upload ulang dari awal.'),
   BU_REQUIRED: tk('Fitur ini butuh akun dengan BU tunggal (admin-bu/purchasing) — super-admin tidak bisa pakai ini.'),
+  // Paket langganan (2026-11-29) — HTTP 402. Pesan dari backend sudah menyebut paket/kuotanya, jadi
+  // QUOTA_EXCEEDED & FEATURE_NOT_AVAILABLE sengaja tidak di-override di sini (pesan backend lebih spesifik).
+  SUBSCRIPTION_EXPIRED: tk('Langganan sudah berakhir. Data tetap bisa dilihat, tapi perubahan baru butuh perpanjangan langganan.'),
+  SUBSCRIPTION_CANCELLED: tk('Langganan dibatalkan. Data tetap bisa dilihat, tapi perubahan baru butuh langganan aktif.'),
+  NO_COMPANY: tk('Akun ini tidak terhubung ke company mana pun.'),
+  PLAN_CODE_EXISTS: tk('Kode paket sudah dipakai.'),
+  INVALID_PLAN: tk('Paket tidak ditemukan.'),
+  PLAN_REQUIRED: tk('Pilih paket untuk company yang belum punya langganan.'),
+  PRICE_NOT_AVAILABLE: tk('Paket ini tidak punya harga untuk siklus tagihan tersebut.'),
+  INVOICE_NOT_PENDING: tk('Tagihan ini sudah tidak menunggu pembayaran.'),
 }
 
 export function getErrorMessage(error: unknown): string {

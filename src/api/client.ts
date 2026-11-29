@@ -2,6 +2,7 @@ import type { ApiErrorBody } from '../types/common'
 import { ApiError } from './errors'
 import * as authStore from '../auth/authStore'
 import { translate } from '../i18n/i18n'
+import { emitSubscriptionRequired } from './subscriptionEvents'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL as string
 const API_URL = `${BASE_URL}/api`
@@ -91,6 +92,12 @@ async function request<T>(
     // di-assign ulang — sama sifatnya kayak sesi tidak valid, cuma bukan soal auth.
     if (errorBody.code === 'WAREHOUSE_ACCESS_NOT_CONFIGURED' && window.location.pathname !== '/access-notice') {
       window.location.href = '/access-notice'
+    }
+
+    // Paket langganan (2026-11-29): langganan berakhir / fitur di luar paket / kuota penuh. Dialog
+    // global di Layout menawarkan perpanjang/upgrade; pemanggil tetap menerima error-nya.
+    if (res.status === 402) {
+      emitSubscriptionRequired(errorBody)
     }
 
     throw new ApiError(errorBody, res.status)

@@ -8,9 +8,11 @@ interface ModalProps {
   onClose: () => void
   title?: string
   children: ReactNode
+  /** Lebar dialog; bawaan 'md'. 'lg' untuk form/detail yang lebih lebar. */
+  size?: 'md' | 'lg'
 }
 
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
   const { t } = useI18n()
   useEffect(() => {
     if (!open) return
@@ -35,7 +37,9 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         aria-label={t('Tutup modal')}
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div
+        className={`relative max-h-[90vh] w-full overflow-y-auto rounded-lg bg-white p-6 shadow-xl ${size === 'lg' ? 'max-w-2xl' : 'max-w-md'}`}
+      >
         {title && <h2 className="text-base font-semibold text-slate-900">{t(title)}</h2>}
         <div className={title ? 'mt-4' : ''}>{children}</div>
       </div>
