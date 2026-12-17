@@ -70,27 +70,27 @@ export function ItemUnitsSection({ item, canEdit }: ItemUnitsSectionProps) {
         <table className="mt-3 w-full text-sm">
           <thead>
             <tr className="border-b border-slate-200 text-left text-xs uppercase text-slate-500">
-              <th className="py-2">{t('Satuan')}</th>
-              <th className="py-2 text-right">{t('Isi per satuan')}</th>
-              <th className="py-2">{t('Barcode')}</th>
-              <th className="py-2 text-right">{t('Harga Jual')}</th>
-              {canEdit && <th className="py-2" />}
+              <th className="py-2 pr-4">{t('Satuan')}</th>
+              <th className="px-4 py-2 text-right">{t('Isi per satuan')}</th>
+              <th className="px-4 py-2">{t('Barcode')}</th>
+              <th className="px-4 py-2 text-right">{t('Harga Jual')}</th>
+              {canEdit && <th className="py-2 pl-4" />}
             </tr>
           </thead>
           <tbody>
             {units.map((unit) => (
               <tr key={unit.id} className="border-b border-slate-100 last:border-0">
-                <td className="py-2 font-medium text-slate-900">{unit.name}</td>
-                <td className="py-2 text-right">
+                <td className="py-2 pr-4 font-medium text-slate-900">{unit.name}</td>
+                <td className="px-4 py-2 text-right">
                   {unit.conversion_factor} {item.unit}
                 </td>
-                <td className="py-2 text-slate-600">{unit.barcode ?? '—'}</td>
-                <td className="py-2 text-right">
+                <td className="px-4 py-2 text-slate-600">{unit.barcode ?? '—'}</td>
+                <td className="px-4 py-2 text-right">
                   {formatRupiah(defaultSellingPrice(item, unit.id))}
                   {unit.selling_price == null && <span className="block text-xs text-slate-400">{t('ikut harga dasar × isi')}</span>}
                 </td>
                 {canEdit && (
-                  <td className="py-2 text-right whitespace-nowrap">
+                  <td className="py-2 pl-4 text-right whitespace-nowrap">
                     <button type="button" onClick={() => setEditing(unit)} className="text-sm text-blue-600 hover:underline">
                       {t('Edit')}
                     </button>

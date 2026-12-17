@@ -49,3 +49,11 @@ export function quantityStep(item: Item | undefined | null, unitId: number | nul
   if (item?.allow_decimal || unitId != null) return 'any'
   return '1'
 }
+
+// HPP per unit of the line itself: the stored `unit_cost` is per BASE unit (from FIFO), so a DUS line
+// would otherwise show the cost of one pcs next to the price of one DUS. For an extra-unit line it is
+// the line's total cost divided by its unit quantity.
+export function costPerLineUnit(line: UnitLine & { unit_cost: string }, totalCost: string): number {
+  if (line.unit_id == null || !line.unit_quantity) return parseMoney(line.unit_cost)
+  return parseMoney(totalCost) / Number(line.unit_quantity)
+}

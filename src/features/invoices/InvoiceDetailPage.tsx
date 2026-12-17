@@ -31,7 +31,7 @@ import { HoldSaleModal } from './HoldSaleModal'
 import { SalesReceiptModal } from './SalesReceiptModal'
 import { useI18n } from '../../i18n/useI18n'
 import { translate } from '../../i18n/i18n'
-import { formatLineQuantity } from '../../utils/units'
+import { costPerLineUnit, formatLineQuantity } from '../../utils/units'
 
 interface InvoiceDetailPageProps {
   kind: InvoiceKind
@@ -103,7 +103,7 @@ export default function InvoiceDetailPage({ kind, title }: InvoiceDetailPageProp
               doc?.data.status === 'DRAFT' ? (
                 <span className="text-slate-400">{t('akan terisi setelah Complete')}</span>
               ) : (
-                formatRupiah(row.unit_cost)
+                formatRupiah(costPerLineUnit(row, row.cost_amount))
               ),
           },
         ] as DataTableColumn<InvoiceDetail>[])
