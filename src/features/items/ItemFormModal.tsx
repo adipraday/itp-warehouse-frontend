@@ -32,9 +32,18 @@ interface FormState {
   unit: string
   min_stock: string
   selling_price: string
+  allow_decimal: boolean
 }
 
-const EMPTY_FORM: FormState = { sku: '', barcode: '', name: '', unit: '', min_stock: '0', selling_price: '0' }
+const EMPTY_FORM: FormState = {
+  sku: '',
+  barcode: '',
+  name: '',
+  unit: '',
+  min_stock: '0',
+  selling_price: '0',
+  allow_decimal: false,
+}
 
 export function ItemFormModal({ open, onClose, item, initialName, initialBarcode, onCreated }: ItemFormModalProps) {
   const { t } = useI18n()
@@ -53,6 +62,7 @@ export function ItemFormModal({ open, onClose, item, initialName, initialBarcode
               unit: item.unit,
               min_stock: String(item.min_stock),
               selling_price: item.selling_price,
+              allow_decimal: !!item.allow_decimal,
             }
           : { ...EMPTY_FORM, name: initialName ?? '', barcode: initialBarcode ?? '' },
       )
@@ -81,6 +91,7 @@ export function ItemFormModal({ open, onClose, item, initialName, initialBarcode
       unit: form.unit.trim(),
       min_stock: Number(form.min_stock) || 0,
       selling_price: Number(form.selling_price) || 0,
+      allow_decimal: form.allow_decimal,
     })
   }
 
@@ -118,10 +129,25 @@ export function ItemFormModal({ open, onClose, item, initialName, initialBarcode
           onChange={(e) => setForm((f) => ({ ...f, unit: e.target.value }))}
           placeholder={t('pcs')}
         />
+        <label className="flex items-start gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={form.allow_decimal}
+            onChange={(e) => setForm((f) => ({ ...f, allow_decimal: e.target.checked }))}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+          />
+          <span>
+            {t('Boleh jumlah desimal')}
+            <span className="block text-xs text-slate-500">
+              {t('Untuk barang yang dijual per berat/panjang, mis. 0,25 kg. Biarkan mati untuk barang satuan (pcs).')}
+            </span>
+          </span>
+        </label>
         <TextField
           label={t('Min. Stok')}
           type="number"
           min={0}
+          step={form.allow_decimal ? 'any' : '1'}
           value={form.min_stock}
           onChange={(e) => setForm((f) => ({ ...f, min_stock: e.target.value }))}
         />

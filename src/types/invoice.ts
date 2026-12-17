@@ -10,6 +10,12 @@ export interface InvoiceDetail {
   item_id: number
   sku: string
   name: string
+  // Multi-satuan (2026-12): satuan yang dipakai di baris ini. `quantity` selalu satuan DASAR
+  // (yang menggerakkan stok); `unit_quantity` jumlah dalam satuan baris (mis. 2 DUS = 48 PCS).
+  unit_id: number | null
+  unit_name: string | null
+  conversion_factor: number
+  unit_quantity: number
   quantity: number
   // Purchase: sudah masuk stok / ditutup (tidak akan datang, dananya dikembalikan).
   received_quantity?: number
@@ -22,6 +28,8 @@ export interface InvoiceDetail {
 
 export interface InvoiceDetailInput {
   item_id: number
+  // Kalau diisi, `quantity` dihitung dalam satuan ini (bukan satuan dasar).
+  unit_id?: number | null
   quantity: number
   unit_price: number
 }

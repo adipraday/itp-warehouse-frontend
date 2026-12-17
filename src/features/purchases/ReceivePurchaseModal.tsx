@@ -6,7 +6,7 @@ import { useToast } from '../../hooks/useToast'
 import { useIdempotencyKey } from '../../hooks/useIdempotencyKey'
 import { getErrorMessage } from '../../api/errors'
 import { receivePurchase } from '../../api/purchases'
-import { formatRupiah, parseMoney } from '../../utils/money'
+import { formatNumber, formatRupiah, parseMoney } from '../../utils/money'
 import type { Invoice } from '../../types/invoice'
 import { useI18n } from '../../i18n/useI18n'
 
@@ -18,8 +18,11 @@ interface ReceivePurchaseModalProps {
 
 type ShortfallAction = 'WAIT' | 'REFUND'
 
+// Semua jumlah di sini dalam SATUAN DASAR (pcs), termasuk untuk baris yang dipesan per DUS — supaya
+// penerimaan sebagian dus (mis. 30 pcs dari 3 dus isi 24) tetap bisa dicatat. Dibulatkan 3 desimal
+// seperti backend.
 function outstandingOf(d: { quantity: number; received_quantity?: number; closed_quantity?: number }): number {
-  return d.quantity - (d.closed_quantity ?? 0) - (d.received_quantity ?? 0)
+  return Math.round((d.quantity - (d.closed_quantity ?? 0) - (d.received_quantity ?? 0)) * 1000) / 1000
 }
 
 // Persetujuan penerimaan oleh admin-warehouse gudang tujuan. Yang diisi di sini adalah jumlah yang
@@ -37,7 +40,7 @@ export function ReceivePurchaseModal({ open, onClose, purchase }: ReceivePurchas
 
   useEffect(() => {
     if (open) {
-      setReceived(Object.fromEntries(lines.map((d) => [d.item_id, String(outstandingOf(d))])))
+      setReceived(Object.fromEntries(lines.map((d) => [d.id, String(outstandingOf(d))])))
       setShortfallAction('WAIT')
       setNotes('')
       reset()
@@ -47,8 +50,10 @@ export function ReceivePurchaseModal({ open, onClose, purchase }: ReceivePurchas
 
   const parsed = lines.map((d) => {
     const outstanding = outstandingOf(d)
-    const value = Number(received[d.item_id] ?? '')
-    const valid = Number.isInteger(value) && value >= 0 && value <= outstanding
+    const raw = received[d.id] ?? ''
+    const value = Number(raw)
+    // Pecahan dibiarkan lolos ke server (item ber-desimal); server menolak pecahan untuk item yang tidak boleh.
+    const valid = raw.trim() !== '' && Number.isFinite(value) && value >= 0 && value <= outstanding
     return { detail: d, outstanding, value: valid ? value : 0, valid }
   })
   const allValid = parsed.every((p) => p.valid)
@@ -58,14 +63,18 @@ export function ReceivePurchaseModal({ open, onClose, purchase }: ReceivePurchas
   // Nilai kekurangan termasuk pajak, sama seperti penghitungan ulang total di server.
   const taxFactor = 1 + parseMoney(purchase.tax_rate ?? '0')
   const shortfallValue =
-    shortfallLines.reduce((sum, p) => sum + (p.outstanding - p.value) * parseMoney(p.detail.unit_price), 0) * taxFactor
+    shortfallLines.reduce(
+      (sum, p) =>
+        sum + ((p.outstanding - p.value) / Number(p.detail.conversion_factor ?? 1)) * parseMoney(p.detail.unit_price),
+      0,
+    ) * taxFactor
 
   const mutation = useMutation({
     mutationFn: () =>
       receivePurchase(
         purchase.id,
         {
-          lines: parsed.map((p) => ({ item_id: p.detail.item_id, quantity: p.value })),
+          lines: parsed.map((p) => ({ detail_id: p.detail.id, item_id: p.detail.item_id, quantity: p.value })),
           shortfall_action: hasShortfall ? shortfallAction : undefined,
           notes: notes.trim() || null,
         },
@@ -90,7 +99,8 @@ export function ReceivePurchaseModal({ open, onClose, purchase }: ReceivePurchas
   return (
     <Modal open={open} onClose={onClose} title={t('Terima Barang')}>
       <p className="text-sm text-slate-600">
-        {t('Isi jumlah yang benar-benar diterima dan layak. Hanya jumlah ini yang masuk ke stok gudang.')}
+        {t('Isi jumlah yang benar-benar diterima dan layak. Hanya jumlah ini yang masuk ke stok gudang.')}{' '}
+        {t('Jumlah dihitung dalam satuan dasar (mis. pcs), juga untuk barang yang dipesan per dus.')}
       </p>
 
       <div className="mt-4 max-h-72 overflow-auto rounded-md border border-slate-200">
@@ -107,16 +117,31 @@ export function ReceivePurchaseModal({ open, onClose, purchase }: ReceivePurchas
               <tr key={p.detail.id} className="border-t border-slate-100">
                 <td className="px-3 py-2">
                   <div className="font-medium text-slate-800">{p.detail.name}</div>
-                  <div className="text-xs text-slate-400">{p.detail.sku}</div>
+                  <div className="text-xs text-slate-400">
+                    {p.detail.sku}
+                    {p.detail.unit_id != null &&
+                      t(' · dipesan per {unit} isi {factor}', {
+                        unit: p.detail.unit_name ?? '',
+                        factor: p.detail.conversion_factor,
+                      })}
+                  </div>
                 </td>
-                <td className="px-3 py-2 text-right">{p.outstanding}</td>
+                <td className="px-3 py-2 text-right">
+                  {formatNumber(p.outstanding)}
+                  {p.detail.unit_id != null && (
+                    <div className="text-xs text-slate-400">
+                      = {formatNumber(p.outstanding / Number(p.detail.conversion_factor))} {p.detail.unit_name}
+                    </div>
+                  )}
+                </td>
                 <td className="px-3 py-2 text-right">
                   <input
                     type="number"
                     min={0}
+                    step="any"
                     max={p.outstanding}
-                    value={received[p.detail.item_id] ?? ''}
-                    onChange={(e) => setReceived((prev) => ({ ...prev, [p.detail.item_id]: e.target.value }))}
+                    value={received[p.detail.id] ?? ''}
+                    onChange={(e) => setReceived((prev) => ({ ...prev, [p.detail.id]: e.target.value }))}
                     className={`w-24 rounded-md border px-2 py-1 text-right ${p.valid ? 'border-slate-300' : 'border-red-400'}`}
                   />
                 </td>

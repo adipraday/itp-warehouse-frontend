@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { WarehouseSelect } from '../../components/WarehouseSelect'
 import { ContactSelect } from '../../components/ContactSelect'
 import { ItemPicker } from '../../components/ItemPicker'
+import { UnitSelect } from '../../components/UnitSelect'
+import { defaultSellingPrice } from '../../utils/units'
 import { TextField, TextareaField } from '../../components/FormField'
 import { useToast } from '../../hooks/useToast'
 import { getErrorMessage, ApiError } from '../../api/errors'
@@ -14,7 +16,7 @@ import { createInvoiceByKind, getInvoiceByKind, updateInvoiceByKind } from '../.
 import type { InvoiceKind } from '../../api/invoices'
 import type { InvoiceDetailInput } from '../../types/invoice'
 import { getItemByBarcode } from '../../api/items'
-import type { Item } from '../../types/item'
+import type { Item, ItemUnit } from '../../types/item'
 import { ItemFormModal } from '../items/ItemFormModal'
 import { usePermissions } from '../../auth/permissions'
 import { uploadSupplierInvoiceFile } from '../../api/purchases'
@@ -24,13 +26,15 @@ import { useI18n } from '../../i18n/useI18n'
 interface DetailRow {
   key: number
   item_id: number | null
+  // Multi-satuan (2026-12): null = satuan dasar item. `quantity` & `unit_price` dalam satuan ini.
+  unit_id: number | null
   quantity: string
   unit_price: string
 }
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, quantity: '1', unit_price: '0' }
+  return { key: rowKeySeq++, item_id: null, unit_id: null, quantity: '1', unit_price: '0' }
 }
 
 interface InvoiceFormPageProps {
@@ -102,7 +106,8 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
           doc.details.map((d) => ({
             key: rowKeySeq++,
             item_id: d.item_id,
-            quantity: String(d.quantity),
+            unit_id: d.unit_id ?? null,
+            quantity: String(d.unit_quantity ?? d.quantity),
             unit_price: d.unit_price,
           })),
         )
@@ -125,6 +130,7 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
         .filter((r) => r.item_id !== null)
         .map((r) => ({
           item_id: r.item_id as number,
+          unit_id: r.unit_id,
           quantity: Number(r.quantity) || 0,
           unit_price: Number(r.unit_price) || 0,
         }))
@@ -171,9 +177,11 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
   // ada diisi duluan sebelum bikin baris baru, harga jual dari master data langsung diisikan ke
   // Unit Price (bisa diedit manual kalau perlu) — meniru alur real POS: scan-scan-scan, harga
   // udah kepasang otomatis.
-  function addScannedItem(item: Item) {
+  // Barcode satuan tambahan (mis. barcode DUS) langsung menambah 1 DUS, bukan 1 PCS.
+  function addScannedItem(item: Item, scannedUnit: ItemUnit | null = null) {
+    const unitId = scannedUnit?.id ?? null
     setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => r.item_id === item.id)
+      const existingIdx = prev.findIndex((r) => r.item_id === item.id && r.unit_id === unitId)
       if (existingIdx !== -1) {
         const updated = [...prev]
         const row = updated[existingIdx]
@@ -184,8 +192,9 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
       const filledRow: DetailRow = {
         key: emptyIdx !== -1 ? prev[emptyIdx].key : rowKeySeq++,
         item_id: item.id,
+        unit_id: unitId,
         quantity: '1',
-        unit_price: item.selling_price,
+        unit_price: defaultSellingPrice(item, unitId),
       }
       if (emptyIdx !== -1) {
         const updated = [...prev]
@@ -194,13 +203,16 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
       }
       return [...prev, filledRow]
     })
-    toast.show(t('{sku} — {name} ditambahkan.', { sku: item.sku, name: item.name }), 'success')
+    toast.show(
+      t('{sku} — {name} ditambahkan.', { sku: item.sku, name: scannedUnit ? `${item.name} (${scannedUnit.name})` : item.name }),
+      'success',
+    )
   }
 
   const scanMutation = useMutation({
     mutationFn: (barcode: string) => getItemByBarcode(barcode, warehouseId as number),
     onSuccess: (res) => {
-      addScannedItem(res.data)
+      addScannedItem(res.data, res.data.scanned_unit ?? null)
       setBarcodeInput('')
     },
     onError: (err, barcode) => {
@@ -453,12 +465,13 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
           <div className="space-y-3">
             {rows.map((row) => (
               <div key={row.key} className="grid grid-cols-12 items-end gap-3 rounded-lg border border-slate-200 p-3">
-                <div className="col-span-5">
+                <div className="col-span-4">
                   <ItemPicker
                     value={row.item_id}
                     onChange={(itemId, item) =>
                       updateRow(row.key, {
                         item_id: itemId,
+                        unit_id: null,
                         // Sales: memilih item mengisi Unit Price dengan harga jual item (default, tetap bisa
                         // diedit; edit manual sesudahnya bertahan sampai item diganti). Purchase tidak —
                         // harga beli beda dari harga jual. Mengosongkan item membiarkan harga apa adanya.
@@ -469,15 +482,30 @@ export default function InvoiceFormPage({ kind, title }: InvoiceFormPageProps) {
                   />
                 </div>
                 <div className="col-span-2">
+                  <UnitSelect
+                    itemId={row.item_id}
+                    value={row.unit_id}
+                    onChange={(unitId, _unit, item) =>
+                      updateRow(row.key, {
+                        unit_id: unitId,
+                        // Sales: harga ikut satuan (harga DUS, bukan harga PCS). Purchase: harga beli
+                        // per satuan diisi manual.
+                        ...(kind === 'sales' ? { unit_price: defaultSellingPrice(item, unitId) } : {}),
+                      })
+                    }
+                  />
+                </div>
+                <div className="col-span-1">
                   <TextField
                     label={t('Qty')}
                     type="number"
                     min={0}
+                    step="any"
                     value={row.quantity}
                     onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
                   />
                 </div>
-                <div className="col-span-3">
+                <div className="col-span-2">
                   <TextField
                     label={t('Unit Price')}
                     type="number"

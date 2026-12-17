@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { WarehouseSelect } from '../../components/WarehouseSelect'
 import { ItemPicker } from '../../components/ItemPicker'
+import { UnitSelect } from '../../components/UnitSelect'
 import { TextField, TextareaField } from '../../components/FormField'
 import { useToast } from '../../hooks/useToast'
 import { ApiError, getErrorMessage } from '../../api/errors'
@@ -17,6 +18,10 @@ import { useI18n } from '../../i18n/useI18n'
 interface DetailRow {
   key: number
   item_id: number | null
+  // Multi-satuan (2026-12): null = satuan dasar; `quantity` dalam satuan ini, `factor` = isinya
+  // dalam satuan dasar (untuk membandingkan dengan stok, yang selalu satuan dasar).
+  unit_id: number | null
+  factor: number
   quantity: string
   // "SKU — nama", cuma buat pesan error (backend cuma kirim item_id). Kosong kalau item dipilih
   // sebelum label-nya sempat diisi.
@@ -31,7 +36,7 @@ interface StockShortage {
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, quantity: '1', label: '' }
+  return { key: rowKeySeq++, item_id: null, unit_id: null, factor: 1, quantity: '1', label: '' }
 }
 
 // Isi `error.details` dari 409 INSUFFICIENT_STOCK (api-documentation.md §12): [{ item_id, requested, available }].
@@ -83,7 +88,9 @@ export default function StockTransferFormPage() {
           doc.details.map((d) => ({
             key: rowKeySeq++,
             item_id: d.item_id,
-            quantity: String(d.quantity),
+            unit_id: d.unit_id ?? null,
+            factor: Number(d.conversion_factor ?? 1),
+            quantity: String(d.unit_quantity ?? d.quantity),
             label: `${d.sku} — ${d.name}`,
           })),
         )
@@ -110,12 +117,12 @@ export default function StockTransferFormPage() {
     if (sourceId !== null && data) available.set(itemId, data.data[0]?.quantity ?? 0)
   })
 
-  // Item yang sama di beberapa baris dijumlahkan, sama seperti backend.
+  // Item yang sama di beberapa baris (boleh beda satuan) dijumlahkan dalam satuan dasar, sama seperti backend.
   const totals = new Map<number, number>()
   const lineCounts = new Map<number, number>()
   for (const r of rows) {
     if (r.item_id === null) continue
-    totals.set(r.item_id, (totals.get(r.item_id) ?? 0) + (Number(r.quantity) || 0))
+    totals.set(r.item_id, (totals.get(r.item_id) ?? 0) + (Number(r.quantity) || 0) * r.factor)
     lineCounts.set(r.item_id, (lineCounts.get(r.item_id) ?? 0) + 1)
   }
   const overItemIds = new Set(
@@ -126,7 +133,7 @@ export default function StockTransferFormPage() {
     mutationFn: () => {
       const details: StockTransferDetailInput[] = rows
         .filter((r) => r.item_id !== null)
-        .map((r) => ({ item_id: r.item_id as number, quantity: Number(r.quantity) || 0 }))
+        .map((r) => ({ item_id: r.item_id as number, unit_id: r.unit_id, quantity: Number(r.quantity) || 0 }))
       const body = {
         source_warehouse_id: sourceId as number,
         destination_warehouse_id: destinationId as number,
@@ -374,10 +381,19 @@ function TransferFormRow({ row, available, over, total, sharedItem, onChange, on
     <div
       className={`grid grid-cols-12 items-end gap-3 rounded-lg border p-3 ${over ? 'border-red-300 bg-red-50/40' : 'border-slate-200'}`}
     >
-      <div className="col-span-6">
+      <div className="col-span-4">
         <ItemPicker
           value={row.item_id}
-          onChange={(itemId, item) => onChange({ item_id: itemId, label: item ? `${item.sku} — ${item.name}` : '' })}
+          onChange={(itemId, item) =>
+            onChange({ item_id: itemId, unit_id: null, factor: 1, label: item ? `${item.sku} — ${item.name}` : '' })
+          }
+        />
+      </div>
+      <div className="col-span-2">
+        <UnitSelect
+          itemId={row.item_id}
+          value={row.unit_id}
+          onChange={(unitId, unit) => onChange({ unit_id: unitId, factor: Number(unit?.conversion_factor ?? 1) })}
         />
       </div>
       <div className="col-span-2">
@@ -391,6 +407,7 @@ function TransferFormRow({ row, available, over, total, sharedItem, onChange, on
           label={t('Qty')}
           type="number"
           min={0}
+          step="any"
           value={row.quantity}
           onChange={(e) => onChange({ quantity: e.target.value })}
         />

@@ -1,6 +1,15 @@
 import { apiDelete, apiGet, apiGetBlob, apiPost, apiPut } from './client'
 import type { ApiDetailResponse, ApiListResponse } from '../types/common'
-import type { Item, ItemCost, ItemCostHistoryEntry, ItemImportResult, ItemInput, ItemStock } from '../types/item'
+import type {
+  Item,
+  ItemCost,
+  ItemCostHistoryEntry,
+  ItemImportResult,
+  ItemInput,
+  ItemStock,
+  ItemUnit,
+  ItemUnitInput,
+} from '../types/item'
 
 export type ExportFormat = 'csv' | 'xlsx'
 
@@ -17,7 +26,11 @@ export function searchItems(params: { q: string; page?: number; per_page?: numbe
 // (`stock: {warehouse_id, quantity}`) jadi 1x request per scan. 404 kalau barcode tidak ketemu —
 // pemanggil (form transaksi) yang nawarin "Daftarkan produk baru", bukan tanggung jawab di sini.
 export function getItemByBarcode(barcode: string, warehouseId?: number) {
-  return apiGet<ApiDetailResponse<Item & { stock?: { warehouse_id: number; quantity: number } }>>(
+  // `scanned_unit` terisi kalau yang discan barcode satuan tambahan (mis. barcode DUS), null untuk
+  // barcode item itu sendiri.
+  return apiGet<
+    ApiDetailResponse<Item & { stock?: { warehouse_id: number; quantity: number }; scanned_unit?: ItemUnit | null }>
+  >(
     `/items/by-barcode/${encodeURIComponent(barcode)}`,
     warehouseId != null ? { warehouse_id: warehouseId } : undefined,
   )
@@ -33,6 +46,20 @@ export function createItem(body: ItemInput) {
 
 export function updateItem(id: number, body: ItemInput) {
   return apiPut<ApiDetailResponse<Item>>(`/items/${id}`, body)
+}
+
+// Satuan tambahan (multi-satuan, 2026-12). Isi (`conversion_factor`) tidak bisa diubah lagi begitu satuan
+// pernah dipakai dokumen (409 `UNIT_IN_USE`); hapus lalu buat satuan baru.
+export function createItemUnit(itemId: number, body: ItemUnitInput) {
+  return apiPost<ApiDetailResponse<ItemUnit>>(`/items/${itemId}/units`, body)
+}
+
+export function updateItemUnit(itemId: number, unitId: number, body: ItemUnitInput) {
+  return apiPut<ApiDetailResponse<ItemUnit>>(`/items/${itemId}/units/${unitId}`, body)
+}
+
+export function deleteItemUnit(itemId: number, unitId: number) {
+  return apiDelete<ApiDetailResponse<{ id: number; deleted: boolean }>>(`/items/${itemId}/units/${unitId}`)
 }
 
 // Hapus = arsipkan (2026-10-12): syaratnya stok 0 di semua gudang dan tidak dipakai dokumen yang belum

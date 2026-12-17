@@ -1,3 +1,23 @@
+// Satuan tambahan item (multi-satuan, 2026-12) — mis. DUS isi 24 untuk item bersatuan dasar PCS.
+// Stok selalu disimpan dalam satuan dasar (`Item.unit`); satuan ini cuma cara lain menghitungnya.
+export interface ItemUnit {
+  id: number
+  item_id: number
+  name: string
+  // Isi satuan ini dalam satuan dasar (DUS = 24 PCS → 24). Selalu > 1.
+  conversion_factor: number
+  barcode: string | null
+  // Harga jual per satuan ini; null = ikut harga dasar × isi.
+  selling_price: string | null
+}
+
+export interface ItemUnitInput {
+  name: string
+  conversion_factor: number
+  barcode?: string | null
+  selling_price?: number | null
+}
+
 export interface Item {
   id: number
   sku: string
@@ -17,6 +37,9 @@ export interface Item {
   // Terisi hanya untuk item yang sudah dihapus (diarsipkan) — masih bisa dibuka lewat id supaya
   // tautan dari dokumen lama tidak putus, tapi tidak muncul di daftar mana pun.
   deleted_at?: string | null
+  // Boleh jumlah pecahan dalam satuan dasar (mis. 0,25 KG). Default false.
+  allow_decimal?: boolean
+  units?: ItemUnit[]
 }
 
 export interface ItemInput {
@@ -26,6 +49,7 @@ export interface ItemInput {
   unit: string
   min_stock?: number
   selling_price?: number
+  allow_decimal?: boolean
 }
 
 export interface ItemStock {
@@ -58,6 +82,9 @@ export interface ItemImportResult {
   rows_processed: number
   items_created: number
   items_updated: number
+  // Satuan tambahan (kolom satuan_2..satuan_4) yang dibuat / diubah (multi-satuan Fase D).
+  units_created?: number
+  units_updated?: number
   warehouses_stocked: number
   // Dokumen INBOUND asli (1 per warehouse yang disentuh) yang otomatis dibikin & COMPLETED buat
   // stok awal — bukan quantity yang muncul misterius tanpa jejak, bisa dibuka lewat

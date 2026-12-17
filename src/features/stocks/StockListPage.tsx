@@ -67,6 +67,7 @@ export default function StockListPage() {
       render: (row) => (
         <span className={row.quantity <= row.min_stock ? 'font-medium text-amber-600' : ''}>
           {formatNumber(row.quantity)}
+          {row.quantity_breakdown && <span className="block text-xs font-normal text-slate-400">{row.quantity_breakdown}</span>}
         </span>
       ),
     },

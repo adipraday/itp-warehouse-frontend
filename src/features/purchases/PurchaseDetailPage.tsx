@@ -24,6 +24,7 @@ import { PurchaseRefundModal } from './PurchaseRefundModal'
 import { SupplierInvoiceCard } from './SupplierInvoiceCard'
 import { isAwaitingGoods, purchaseStage } from './purchaseStage'
 import { useI18n } from '../../i18n/useI18n'
+import { formatLineQuantity } from '../../utils/units'
 
 type ActiveDialog = 'submit' | 'delete' | null
 
@@ -122,7 +123,7 @@ export default function PurchaseDetailPage() {
   const detailColumns: DataTableColumn<InvoiceDetail>[] = [
     { key: 'sku', header: t('SKU'), render: (row) => row.sku },
     { key: 'name', header: t('Nama Item'), render: (row) => row.name },
-    { key: 'quantity', header: t('Dipesan'), className: 'text-right', render: (row) => row.quantity },
+    { key: 'quantity', header: t('Dipesan'), className: 'text-right', render: (row) => formatLineQuantity(row, { withBase: true }) },
     ...(showReceiveColumns
       ? ([
           {

@@ -14,6 +14,7 @@ import { listInvoicesByKind, getInvoiceByKind } from '../../api/invoices'
 import { listInventoryTransactions, getInventoryTransaction } from '../../api/inventoryTransactions'
 import type { ReturnAction, ReturnCondition, ReturnDetailInput, ReturnType } from '../../types/return'
 import { useI18n } from '../../i18n/useI18n'
+import { UnitSelect } from '../../components/UnitSelect'
 import { tk } from '../../i18n/i18n'
 
 interface OriginItem {
@@ -26,6 +27,9 @@ interface OriginItem {
 interface DetailRow {
   key: number
   item_id: number | null
+  // Multi-satuan (2026-12): null = satuan dasar. Retur boleh beda satuan dari dokumen asal (jual DUS,
+  // retur per PCS) — batasnya dihitung backend dalam satuan dasar.
+  unit_id: number | null
   quantity: string
   condition: ReturnCondition
   action: ReturnAction
@@ -33,7 +37,19 @@ interface DetailRow {
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, quantity: '1', condition: 'GOOD', action: 'RESTOCK' }
+  return { key: rowKeySeq++, item_id: null, unit_id: null, quantity: '1', condition: 'GOOD', action: 'RESTOCK' }
+}
+
+// Satu item bisa muncul di beberapa baris dokumen asal (mis. 1 DUS + 3 PCS); untuk pilihan retur
+// digabung per item dengan qty dalam satuan dasar.
+function mergeOriginLines(lines: OriginItem[]): OriginItem[] {
+  const byItem = new Map<number, OriginItem>()
+  for (const line of lines) {
+    const seen = byItem.get(line.item_id)
+    if (seen) seen.quantity += line.quantity
+    else byItem.set(line.item_id, { item_id: line.item_id, sku: line.sku, name: line.name, quantity: line.quantity })
+  }
+  return [...byItem.values()]
 }
 
 function allowedActions(condition: ReturnCondition, type: ReturnType): ReturnAction[] {
@@ -84,7 +100,8 @@ export default function ReturnFormPage() {
           doc.details.map((d) => ({
             key: rowKeySeq++,
             item_id: d.item_id,
-            quantity: String(d.quantity),
+            unit_id: d.unit_id ?? null,
+            quantity: String(d.unit_quantity ?? d.quantity),
             condition: d.condition,
             action: d.action,
           })),
@@ -124,10 +141,10 @@ export default function ReturnFormPage() {
     queryFn: async (): Promise<OriginItem[]> => {
       if (type === 'RETURN_CUSTOMER') {
         const res = await getInvoiceByKind('sales', originId as number)
-        return (res.data.details ?? []).map((d) => ({ item_id: d.item_id, sku: d.sku, name: d.name, quantity: d.quantity }))
+        return mergeOriginLines(res.data.details ?? [])
       }
       const res = await getInventoryTransaction('inbound', originId as number)
-      return (res.data.details ?? []).map((d) => ({ item_id: d.item_id, sku: d.sku, name: d.name, quantity: d.quantity }))
+      return mergeOriginLines(res.data.details ?? [])
     },
     enabled: originId !== null,
   })
@@ -138,6 +155,7 @@ export default function ReturnFormPage() {
         .filter((r) => r.item_id !== null)
         .map((r) => ({
           item_id: r.item_id as number,
+          unit_id: r.unit_id,
           quantity: Number(r.quantity) || 0,
           condition: r.condition,
           action: r.action,
@@ -347,7 +365,9 @@ export default function ReturnFormPage() {
                       <SelectField
                         label={t('Item')}
                         value={row.item_id ?? ''}
-                        onChange={(e) => updateRow(row.key, { item_id: e.target.value ? Number(e.target.value) : null })}
+                        onChange={(e) =>
+                          updateRow(row.key, { item_id: e.target.value ? Number(e.target.value) : null, unit_id: null })
+                        }
                       >
                         <option value="">{t('-- pilih item --')}</option>
                         {originItems.map((oi) => (
@@ -361,15 +381,23 @@ export default function ReturnFormPage() {
                       )}
                     </div>
                     <div className="col-span-2">
+                      <UnitSelect
+                        itemId={row.item_id}
+                        value={row.unit_id}
+                        onChange={(unitId) => updateRow(row.key, { unit_id: unitId })}
+                      />
+                    </div>
+                    <div className="col-span-1">
                       <TextField
                         label={t('Qty')}
                         type="number"
                         min={0}
+                        step="any"
                         value={row.quantity}
                         onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
                       />
                     </div>
-                    <div className="col-span-3">
+                    <div className="col-span-2">
                       <SelectField
                         label={t('Kondisi')}
                         value={row.condition}

@@ -146,6 +146,22 @@ export default function ItemImportPage() {
           </ul>
         </div>
 
+        <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+          <p className="font-medium text-slate-700">{t('Kolom satuan & desimal (opsional):')}</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">
+            <li>
+              <code>satuan_2</code>, <code>isi_2</code>, <code>barcode_2</code>, <code>harga_2</code>{' '}
+              {t('sampai')} <code>_4</code>{' '}
+              {t('— maks 3 satuan tambahan. Isi = jumlah satuan dasar per satuan itu (mis. DUS isi 24). Harga kosong = harga dasar × isi.')}
+            </li>
+            <li>{t('Satuan dicocokkan lewat namanya: yang sudah ada di-update, yang baru ditambah, yang tidak ditulis di file tetap dipertahankan (tidak dihapus).')}</li>
+            <li>
+              <code>boleh_desimal</code>{' '}
+              {t('= ya / tidak, untuk barang kg/liter. Kalau kosong, pengaturan item yang sudah ada tidak berubah. Qty desimal ditulis pakai titik, mis. 2.5.')}
+            </li>
+          </ul>
+        </div>
+
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
             ref={fileInputRef}
@@ -171,6 +187,11 @@ export default function ItemImportPage() {
               <li>{importResult.rows_processed} {t('baris diproses')}</li>
               <li>{importResult.items_created} {t('item baru dibuat')}</li>
               <li>{importResult.items_updated} {t('item di-update')}</li>
+              {(importResult.units_created ?? 0) + (importResult.units_updated ?? 0) > 0 && (
+                <li>
+                  {importResult.units_created ?? 0} {t('satuan baru')}, {importResult.units_updated ?? 0} {t('satuan di-update')}
+                </li>
+              )}
               <li>{importResult.warehouses_stocked} {t('warehouse ke-isi stok')}</li>
             </ul>
             {importResult.inbound_ids.length > 0 && (

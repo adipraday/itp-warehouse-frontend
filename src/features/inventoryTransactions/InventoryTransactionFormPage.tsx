@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { WarehouseSelect } from '../../components/WarehouseSelect'
 import { ContactSelect } from '../../components/ContactSelect'
 import { ItemPicker } from '../../components/ItemPicker'
+import { UnitSelect } from '../../components/UnitSelect'
+import { defaultSellingPrice } from '../../utils/units'
 import { TextField, TextareaField } from '../../components/FormField'
 import { useToast } from '../../hooks/useToast'
 import { getErrorMessage, ApiError } from '../../api/errors'
@@ -18,7 +20,7 @@ import {
 import type { InventoryTransactionKind } from '../../api/inventoryTransactions'
 import type { InventoryTransactionDetailInput } from '../../types/inventoryTransaction'
 import { getItemByBarcode } from '../../api/items'
-import type { Item } from '../../types/item'
+import type { Item, ItemUnit } from '../../types/item'
 import { ItemFormModal } from '../items/ItemFormModal'
 import { usePermissions } from '../../auth/permissions'
 import { useI18n } from '../../i18n/useI18n'
@@ -26,13 +28,15 @@ import { useI18n } from '../../i18n/useI18n'
 interface DetailRow {
   key: number
   item_id: number | null
+  // Multi-satuan (2026-12): null = satuan dasar item. `quantity` & `unit_price` dalam satuan ini.
+  unit_id: number | null
   quantity: string
   unit_price: string
 }
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, quantity: '1', unit_price: '0' }
+  return { key: rowKeySeq++, item_id: null, unit_id: null, quantity: '1', unit_price: '0' }
 }
 
 interface InventoryTransactionFormPageProps {
@@ -87,7 +91,8 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
           doc.details.map((d) => ({
             key: rowKeySeq++,
             item_id: d.item_id,
-            quantity: String(d.quantity),
+            unit_id: d.unit_id ?? null,
+            quantity: String(d.unit_quantity ?? d.quantity),
             unit_price: d.unit_price,
           })),
         )
@@ -101,6 +106,7 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
         .filter((r) => r.item_id !== null)
         .map((r) => ({
           item_id: r.item_id as number,
+          unit_id: r.unit_id,
           quantity: Number(r.quantity) || 0,
           unit_price: Number(r.unit_price) || 0,
         }))
@@ -132,9 +138,11 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
   // tidak punya field ini di UI/API — harga keluar selalu dari alokasi FIFO), tapi tetap diisi di
   // state biar konsisten sama baris yang dibuat manual (yang juga selalu punya `unit_price` di
   // `DetailRow`, dipakai atau tidak tergantung `kind`).
-  function addScannedItem(item: Item) {
+  // Barcode satuan tambahan (mis. barcode DUS) langsung menambah 1 DUS, bukan 1 PCS.
+  function addScannedItem(item: Item, scannedUnit: ItemUnit | null = null) {
+    const unitId = scannedUnit?.id ?? null
     setRows((prev) => {
-      const existingIdx = prev.findIndex((r) => r.item_id === item.id)
+      const existingIdx = prev.findIndex((r) => r.item_id === item.id && r.unit_id === unitId)
       if (existingIdx !== -1) {
         const updated = [...prev]
         const row = updated[existingIdx]
@@ -145,8 +153,9 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
       const filledRow: DetailRow = {
         key: emptyIdx !== -1 ? prev[emptyIdx].key : rowKeySeq++,
         item_id: item.id,
+        unit_id: unitId,
         quantity: '1',
-        unit_price: item.selling_price,
+        unit_price: defaultSellingPrice(item, unitId),
       }
       if (emptyIdx !== -1) {
         const updated = [...prev]
@@ -155,13 +164,16 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
       }
       return [...prev, filledRow]
     })
-    toast.show(t('{sku} — {name} ditambahkan.', { sku: item.sku, name: item.name }), 'success')
+    toast.show(
+      t('{sku} — {name} ditambahkan.', { sku: item.sku, name: scannedUnit ? `${item.name} (${scannedUnit.name})` : item.name }),
+      'success',
+    )
   }
 
   const scanMutation = useMutation({
     mutationFn: (barcode: string) => getItemByBarcode(barcode, warehouseId as number),
     onSuccess: (res) => {
-      addScannedItem(res.data)
+      addScannedItem(res.data, res.data.scanned_unit ?? null)
       setBarcodeInput('')
     },
     onError: (err, barcode) => {
@@ -331,18 +343,26 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
           <div className="space-y-3">
             {rows.map((row) => (
               <div key={row.key} className="grid grid-cols-12 items-end gap-3 rounded-lg border border-slate-200 p-3">
-                <div className={kind === 'inbound' ? 'col-span-5' : 'col-span-8'}>
+                <div className={kind === 'inbound' ? 'col-span-4' : 'col-span-6'}>
                   <ItemPicker
                     value={row.item_id}
-                    onChange={(itemId) => updateRow(row.key, { item_id: itemId })}
+                    onChange={(itemId) => updateRow(row.key, { item_id: itemId, unit_id: null })}
                     allowCreate
                   />
                 </div>
-                <div className={kind === 'inbound' ? 'col-span-2' : 'col-span-3'}>
+                <div className="col-span-2">
+                  <UnitSelect
+                    itemId={row.item_id}
+                    value={row.unit_id}
+                    onChange={(unitId) => updateRow(row.key, { unit_id: unitId })}
+                  />
+                </div>
+                <div className={kind === 'inbound' ? 'col-span-1' : 'col-span-3'}>
                   <TextField
                     label={t('Qty')}
                     type="number"
                     min={0}
+                    step="any"
                     value={row.quantity}
                     onChange={(e) => updateRow(row.key, { quantity: e.target.value })}
                   />
@@ -351,7 +371,7 @@ export default function InventoryTransactionFormPage({ kind, title }: InventoryT
                   <>
                     <div className="col-span-3">
                       <TextField
-                        label={t('Unit Price')}
+                        label={t('Harga / satuan')}
                         type="number"
                         min={0}
                         value={row.unit_price}

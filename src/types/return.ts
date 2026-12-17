@@ -8,6 +8,12 @@ export interface ReturnDetail {
   item_id: number
   sku: string
   name: string
+  // Multi-satuan (2026-12): satuan yang dipakai di baris ini. `quantity` selalu satuan DASAR
+  // (yang menggerakkan stok); `unit_quantity` jumlah dalam satuan baris (mis. 2 DUS = 48 PCS).
+  unit_id: number | null
+  unit_name: string | null
+  conversion_factor: number
+  unit_quantity: number
   quantity: number
   condition: ReturnCondition
   action: ReturnAction
@@ -17,6 +23,7 @@ export interface ReturnDetail {
 
 export interface ReturnDetailInput {
   item_id: number
+  unit_id?: number | null
   quantity: number
   condition: ReturnCondition
   action: ReturnAction
