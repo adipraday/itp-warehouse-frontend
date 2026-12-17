@@ -11,6 +11,7 @@ import { getItem, getItemCost, getItemCostHistory, listItemStocks } from '../../
 import { listWarehouses } from '../../api/warehouses'
 import { usePermissions } from '../../auth/permissions'
 import { DeleteItemDialog } from './DeleteItemDialog'
+import { ItemUnitsSection } from './ItemUnitsSection'
 import type { ItemCostHistoryEntry, ItemStock } from '../../types/item'
 import { useI18n } from '../../i18n/useI18n'
 import { tk } from '../../i18n/i18n'
@@ -108,8 +109,10 @@ export default function ItemDetailPage() {
           {t('Satuan:')} {item.data.unit} {t('· Min. stok:')} {item.data.min_stock} {t('· Harga jual:')}{' '}
           {formatRupiah(item.data.selling_price)}
           {item.data.barcode && <> {t('· Barcode:')} {item.data.barcode}</>}
+          {item.data.allow_decimal && <> {t('· Boleh desimal')}</>}
         </p>
       )}
+      {item?.data && <ItemUnitsSection item={item.data} canEdit={canWrite('items')} />}
 
       <div className="mt-6 flex gap-1 border-b border-slate-200">
         <TabButton active={tab === 'stocks'} onClick={() => setTab('stocks')}>

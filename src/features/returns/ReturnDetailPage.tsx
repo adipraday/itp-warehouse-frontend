@@ -25,6 +25,7 @@ import {
 import type { ReturnDetail } from '../../types/return'
 import { useI18n } from '../../i18n/useI18n'
 import { tk, translate } from '../../i18n/i18n'
+import { formatLineQuantity } from '../../utils/units'
 
 const CONDITION_LABEL: Record<string, string> = { GOOD: tk('Baik'), DAMAGED: tk('Rusak') }
 const ACTION_LABEL: Record<string, string> = {
@@ -36,7 +37,7 @@ const ACTION_LABEL: Record<string, string> = {
 const detailColumns: DataTableColumn<ReturnDetail>[] = [
   { key: 'sku', header: 'SKU', render: (row) => row.sku },
   { key: 'name', header: tk('Nama Item'), render: (row) => row.name },
-  { key: 'quantity', header: tk('Qty'), className: 'text-right', render: (row) => row.quantity },
+  { key: 'quantity', header: tk('Qty'), className: 'text-right', render: (row) => formatLineQuantity(row) },
   { key: 'condition', header: tk('Kondisi'), render: (row) => translate(CONDITION_LABEL[row.condition]) },
   { key: 'action', header: tk('Aksi'), render: (row) => translate(ACTION_LABEL[row.action]) },
   { key: 'unit_cost', header: tk('Unit Cost'), className: 'text-right', render: (row) => formatRupiah(row.unit_cost) },

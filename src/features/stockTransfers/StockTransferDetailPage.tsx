@@ -24,11 +24,12 @@ import {
 import type { StockTransferDetail } from '../../types/stockTransfer'
 import { useI18n } from '../../i18n/useI18n'
 import { tk } from '../../i18n/i18n'
+import { formatLineQuantity } from '../../utils/units'
 
 const detailColumns: DataTableColumn<StockTransferDetail>[] = [
   { key: 'sku', header: 'SKU', render: (row) => row.sku },
   { key: 'name', header: tk('Nama Item'), render: (row) => row.name },
-  { key: 'quantity', header: tk('Qty'), className: 'text-right', render: (row) => row.quantity },
+  { key: 'quantity', header: tk('Qty'), className: 'text-right', render: (row) => formatLineQuantity(row) },
 ]
 
 type ActiveDialog = 'approve' | 'complete' | 'cancel' | 'delete' | null

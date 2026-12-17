@@ -12,6 +12,7 @@ import type { PaymentStatus } from '../../types/invoice'
 import { PrintLetterhead } from '../../components/PrintLetterhead'
 import { useI18n } from '../../i18n/useI18n'
 import { translate } from '../../i18n/i18n'
+import { formatLineQuantity } from '../../utils/units'
 
 interface InvoicePrintPageProps {
   kind: InvoiceKind
@@ -168,7 +169,7 @@ export default function InvoicePrintPage({ kind }: InvoicePrintPageProps) {
                 <tr key={line.id} className="border-b border-slate-100">
                   <td className="py-2 text-slate-500">{line.sku}</td>
                   <td className="py-2 text-slate-900">{line.name}</td>
-                  <td className="py-2 text-right">{line.quantity}</td>
+                  <td className="py-2 text-right">{formatLineQuantity(line)}</td>
                   <td className="py-2 text-right">{formatRupiah(line.unit_price)}</td>
                   <td className="py-2 text-right">{formatRupiah(line.amount)}</td>
                 </tr>

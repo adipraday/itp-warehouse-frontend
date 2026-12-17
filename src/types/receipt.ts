@@ -22,6 +22,9 @@ export interface ReceiptItem {
   sku: string
   name: string
   quantity: number
+  unit_id?: number | null
+  unit_name?: string | null
+  unit_quantity?: number
   unit_price: string
   amount: string
 }

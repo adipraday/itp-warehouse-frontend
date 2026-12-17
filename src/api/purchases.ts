@@ -11,7 +11,9 @@ export function submitPurchase(id: number) {
 }
 
 export interface ReceiveLine {
-  item_id: number
+  // Baris pembelian yang diterima (wajib kalau item yang sama ada di beberapa baris, mis. DUS dan PCS).
+  detail_id?: number
+  item_id?: number
   quantity: number
 }
 

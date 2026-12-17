@@ -10,6 +10,7 @@ import type { InventoryTransactionKind } from '../../api/inventoryTransactions'
 import { PrintLetterhead } from '../../components/PrintLetterhead'
 import { useI18n } from '../../i18n/useI18n'
 import { translate } from '../../i18n/i18n'
+import { formatLineQuantity } from '../../utils/units'
 
 interface InventoryTransactionPrintPageProps {
   kind: InventoryTransactionKind
@@ -147,7 +148,7 @@ export default function InventoryTransactionPrintPage({ kind }: InventoryTransac
                   <td className="py-2 text-slate-400">{idx + 1}</td>
                   <td className="py-2 text-slate-500">{line.sku}</td>
                   <td className="py-2 text-slate-900">{line.name}</td>
-                  <td className="py-2 text-right">{line.quantity}</td>
+                  <td className="py-2 text-right">{formatLineQuantity(line)}</td>
                 </tr>
               ))}
             </tbody>

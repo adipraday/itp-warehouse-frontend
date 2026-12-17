@@ -31,6 +31,7 @@ import { HoldSaleModal } from './HoldSaleModal'
 import { SalesReceiptModal } from './SalesReceiptModal'
 import { useI18n } from '../../i18n/useI18n'
 import { translate } from '../../i18n/i18n'
+import { formatLineQuantity } from '../../utils/units'
 
 interface InvoiceDetailPageProps {
   kind: InvoiceKind
@@ -89,7 +90,7 @@ export default function InvoiceDetailPage({ kind, title }: InvoiceDetailPageProp
   const detailColumns: DataTableColumn<InvoiceDetail>[] = [
     { key: 'sku', header: t('SKU'), render: (row) => row.sku },
     { key: 'name', header: t('Nama Item'), render: (row) => row.name },
-    { key: 'quantity', header: t('Qty'), className: 'text-right', render: (row) => row.quantity },
+    { key: 'quantity', header: t('Qty'), className: 'text-right', render: (row) => formatLineQuantity(row) },
     { key: 'unit_price', header: t('Unit Price'), className: 'text-right', render: (row) => formatRupiah(row.unit_price) },
     { key: 'amount', header: t('Amount'), className: 'text-right', render: (row) => formatRupiah(row.amount) },
     ...(kind === 'sales'
