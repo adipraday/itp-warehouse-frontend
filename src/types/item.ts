@@ -82,6 +82,9 @@ export interface ItemImportResult {
   rows_processed: number
   items_created: number
   items_updated: number
+  // Satuan tambahan (kolom satuan_2..satuan_4) yang dibuat / diubah (multi-satuan Fase D).
+  units_created?: number
+  units_updated?: number
   warehouses_stocked: number
   // Dokumen INBOUND asli (1 per warehouse yang disentuh) yang otomatis dibikin & COMPLETED buat
   // stok awal — bukan quantity yang muncul misterius tanpa jejak, bisa dibuka lewat

@@ -11,6 +11,8 @@ import { getErrorMessage } from '../../api/errors'
 import { todayISO } from '../../utils/date'
 import { formatNumber } from '../../utils/money'
 import { listStocks } from '../../api/stocks'
+import { getItem } from '../../api/items'
+import { countsToBaseQuantity } from '../../utils/units'
 import { createStockOpname, getStockOpname, updateStockOpname } from '../../api/stockOpnames'
 import type { StockOpnameDetailInput } from '../../types/stockOpname'
 import { useI18n } from '../../i18n/useI18n'
@@ -19,12 +21,15 @@ interface DetailRow {
   key: number
   item_id: number | null
   physical_qty: string
+  // Hitungan bantu per satuan (multi-satuan Fase D): "3 DUS + 5 PCS" -> physical_qty 77. Kunci = id
+  // satuan, 'base' untuk satuan dasar. Hanya bantuan di form; yang dikirim tetap physical_qty dasar.
+  counts: Record<string, string>
   notes: string
 }
 
 let rowKeySeq = 1
 function emptyRow(): DetailRow {
-  return { key: rowKeySeq++, item_id: null, physical_qty: '0', notes: '' }
+  return { key: rowKeySeq++, item_id: null, physical_qty: '0', counts: {}, notes: '' }
 }
 
 export default function StockOpnameFormPage() {
@@ -65,6 +70,7 @@ export default function StockOpnameFormPage() {
             key: rowKeySeq++,
             item_id: d.item_id,
             physical_qty: String(d.physical_qty),
+            counts: {},
             notes: d.notes ?? '',
           })),
         )
@@ -269,27 +275,47 @@ function OpnameFormRow({ row, warehouseId, onChange, onRemove, canRemove }: Opna
     enabled: warehouseId !== null && row.item_id !== null,
   })
 
+  const { data: itemData } = useQuery({
+    queryKey: ['items', row.item_id],
+    queryFn: () => getItem(row.item_id as number),
+    enabled: row.item_id !== null,
+  })
+  const item = itemData?.data
+  // Satuan terbesar dulu, seperti orang menghitung di gudang: dus, lalu pak, lalu sisa pcs.
+  const units = [...(item?.units ?? [])].sort((a, b) => Number(b.conversion_factor) - Number(a.conversion_factor))
+
+  function updateCount(key: string, value: string) {
+    if (!item) return
+    const counts = { ...row.counts, [key]: value }
+    onChange({ counts, physical_qty: String(countsToBaseQuantity(item, counts)) })
+  }
+
   const estimatedSystemQty = stocks?.data[0]?.quantity ?? 0
+  const estimatedBreakdown = stocks?.data[0]?.quantity_breakdown
   const showEstimate = warehouseId !== null && row.item_id !== null
   const estimatedDifference = (Number(row.physical_qty) || 0) - estimatedSystemQty
 
   return (
     <div className="grid grid-cols-12 items-end gap-3 rounded-lg border border-slate-200 p-3">
       <div className="col-span-4">
-        <ItemPicker value={row.item_id} onChange={(itemId) => onChange({ item_id: itemId })} />
+        <ItemPicker value={row.item_id} onChange={(itemId) => onChange({ item_id: itemId, counts: {} })} />
       </div>
       <div className="col-span-2">
         <TextField
           label={t('Physical Qty')}
           type="number"
           min={0}
+          step="any"
           value={row.physical_qty}
-          onChange={(e) => onChange({ physical_qty: e.target.value })}
+          onChange={(e) => onChange({ physical_qty: e.target.value, counts: {} })}
         />
       </div>
       <div className="col-span-2">
         <span className="block text-sm font-medium text-slate-700">{t('Qty Sistem (estimasi)')}</span>
-        <p className="mt-1 py-2 text-sm text-slate-500">{showEstimate ? formatNumber(estimatedSystemQty) : '-'}</p>
+        <p className="mt-1 py-2 text-sm text-slate-500">
+          {showEstimate ? formatNumber(estimatedSystemQty) : '-'}
+          {showEstimate && estimatedBreakdown && <span className="block text-xs text-slate-400">{estimatedBreakdown}</span>}
+        </p>
       </div>
       <div className="col-span-2">
         <span className="block text-sm font-medium text-slate-700">{t('Selisih (estimasi)')}</span>
@@ -308,6 +334,29 @@ function OpnameFormRow({ row, warehouseId, onChange, onRemove, canRemove }: Opna
           {t('Hapus')}
         </button>
       </div>
+      {item && units.length > 0 && (
+        <div className="col-span-12 flex flex-wrap items-end gap-2 border-t border-slate-100 pt-2 text-sm">
+          <span className="pb-2 text-slate-500">{t('Hitung per satuan:')}</span>
+          {[...units.map((u) => ({ key: String(u.id), name: u.name })), { key: 'base', name: item.unit }].map((u, i) => (
+            <span key={u.key} className="flex items-end gap-1">
+              {i > 0 && <span className="pb-2 text-slate-400">+</span>}
+              <input
+                type="number"
+                min={0}
+                step="any"
+                aria-label={u.name}
+                value={row.counts[u.key] ?? ''}
+                onChange={(e) => updateCount(u.key, e.target.value)}
+                className="w-20 rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+              <span className="pb-2 text-slate-600">{u.name}</span>
+            </span>
+          ))}
+          <span className="pb-2 text-slate-500">
+            = <strong className="text-slate-800">{formatNumber(Number(row.physical_qty) || 0)}</strong> {item.unit}
+          </span>
+        </div>
+      )}
     </div>
   )
 }

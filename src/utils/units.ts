@@ -26,6 +26,14 @@ export function baseQuantityHint(line: UnitLine): string | null {
   return `= ${formatNumber(line.quantity)}`
 }
 
+// Jumlah satuan dasar dari hitungan per satuan, mis. 3 DUS isi 24 + 5 PCS = 77. counts dikunci id satuan,
+// 'base' untuk satuan dasar; isian kosong/tidak valid dihitung 0. Dibulatkan 3 desimal seperti qty server.
+export function countsToBaseQuantity(item: Item, counts: Record<string, string>): number {
+  let total = Number(counts.base) || 0
+  for (const unit of item.units ?? []) total += (Number(counts[String(unit.id)]) || 0) * Number(unit.conversion_factor)
+  return Math.round(total * 1000) / 1000
+}
+
 export function findUnit(item: Item | undefined | null, unitId: number | null | undefined): ItemUnit | null {
   if (!item || unitId == null) return null
   return item.units?.find((u) => u.id === unitId) ?? null
@@ -41,13 +49,6 @@ export function defaultSellingPrice(item: Item, unitId: number | null | undefine
   if (!unit) return item.selling_price
   if (unit.selling_price != null) return unit.selling_price
   return (parseMoney(item.selling_price) * Number(unit.conversion_factor)).toFixed(2)
-}
-
-// Langkah input qty: item tanpa desimal di satuan dasar tetap bisa diisi 0,5 DUS (isi genap), jadi
-// input dibiarkan "any" dan server yang memvalidasi (QUANTITY_NOT_WHOLE).
-export function quantityStep(item: Item | undefined | null, unitId: number | null | undefined): string {
-  if (item?.allow_decimal || unitId != null) return 'any'
-  return '1'
 }
 
 // HPP per unit of the line itself: the stored `unit_cost` is per BASE unit (from FIFO), so a DUS line

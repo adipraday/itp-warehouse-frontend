@@ -1168,4 +1168,12 @@ export const en: Record<string, string> = {
   'Kosongkan untuk memakai harga dasar × isi.': 'Leave empty to use the base price × quantity per unit.',
   'Jumlah dihitung dalam satuan dasar (mis. pcs), juga untuk barang yang dipesan per dus.': 'Quantities are in the base unit (e.g. pcs), also for goods ordered by the box.',
   ' · dipesan per {unit} isi {factor}': ' · ordered per {unit} of {factor}',
+  'Kolom satuan & desimal (opsional):': 'Unit & decimal columns (optional):',
+  'sampai': 'through',
+  '— maks 3 satuan tambahan. Isi = jumlah satuan dasar per satuan itu (mis. DUS isi 24). Harga kosong = harga dasar × isi.': '— up to 3 extra units. isi = base units per that unit (e.g. a box of 24). Empty price = base price × isi.',
+  'Satuan dicocokkan lewat namanya: yang sudah ada di-update, yang baru ditambah, yang tidak ditulis di file tetap dipertahankan (tidak dihapus).': 'Units are matched by name: existing ones are updated, new ones added, and units not in the file are kept (not deleted).',
+  '= ya / tidak, untuk barang kg/liter. Kalau kosong, pengaturan item yang sudah ada tidak berubah. Qty desimal ditulis pakai titik, mis. 2.5.': '= ya / tidak (yes / no), for goods sold by kg/liter. Left empty, an existing item keeps its setting. Write decimal quantities with a dot, e.g. 2.5.',
+  'satuan baru': 'new units',
+  'satuan di-update': 'units updated',
+  'Hitung per satuan:': 'Count by unit:',
 }
