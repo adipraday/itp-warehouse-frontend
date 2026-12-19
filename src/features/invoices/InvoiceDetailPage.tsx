@@ -356,6 +356,7 @@ export default function InvoiceDetailPage({ kind, title }: InvoiceDetailPageProp
                 render: (row) => formatRupiah(row.amount),
               },
               { key: 'payment_method', header: t('Metode'), render: (row) => paymentMethodLabel(row.payment_method) },
+              { key: 'reference', header: t('Referensi'), render: (row) => row.reference || '—' },
               // Kembalian cuma ada di penjualan tunai — bayar ke supplier tidak pernah ada kembalian.
               ...(kind === 'sales'
                 ? [
@@ -429,6 +430,7 @@ export default function InvoiceDetailPage({ kind, title }: InvoiceDetailPageProp
         invoiceId={invoiceId}
         remainingBalance={remainingBalance}
         kind={kind}
+        warehouseId={doc?.data.warehouse_id}
       />
 
       {kind === 'sales' && (

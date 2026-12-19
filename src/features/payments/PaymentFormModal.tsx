@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { QRCodeSVG } from 'qrcode.react'
 import { Modal } from '../../components/Modal'
 import { TextField, SelectField } from '../../components/FormField'
 import { useToast } from '../../hooks/useToast'
@@ -8,6 +9,7 @@ import { getErrorMessage } from '../../api/errors'
 import { todayISO } from '../../utils/date'
 import { formatRupiah, parseMoney } from '../../utils/money'
 import { createPayment } from '../../api/payments'
+import { getWarehouseQris } from '../../api/qris'
 import { PAYMENT_METHODS } from '../../types/payment'
 import type { PaymentMethod } from '../../types/payment'
 import type { InvoiceKind } from '../../api/invoices'
@@ -21,9 +23,11 @@ interface PaymentFormModalProps {
   // 'purchase' = bayar ke supplier (uang KELUAR): tidak ada "uang diterima"/"kembalian" — itu
   // istilah kasir yang menerima uang dari pelanggan. Default 'sales' (perilaku lama).
   kind?: InvoiceKind
+  // Warehouse invoice — untuk menampilkan QRIS toko saat metode QRIS dipilih (penjualan saja).
+  warehouseId?: number
 }
 
-export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, kind = 'sales' }: PaymentFormModalProps) {
+export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, kind = 'sales', warehouseId }: PaymentFormModalProps) {
   const { t } = useI18n()
   const isPurchase = kind === 'purchase'
   const [amount, setAmount] = useState('')
@@ -34,6 +38,7 @@ export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, k
   const [amountTendered, setAmountTendered] = useState('')
   const [paymentDate, setPaymentDate] = useState(todayISO())
   const [notes, setNotes] = useState('')
+  const [reference, setReference] = useState('')
   const queryClient = useQueryClient()
   const toast = useToast()
 
@@ -45,10 +50,19 @@ export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, k
       setAmountTendered(defaultAmount)
       setPaymentDate(todayISO())
       setNotes('')
+      setReference('')
     }
   }, [open, remainingBalance])
 
   const isCash = paymentMethod === 'CASH'
+  const showQris = paymentMethod === 'QRIS' && !isPurchase && warehouseId != null
+  // QRIS statis toko (docs/desain-qris.md Fase 1): pelanggan scan lalu mengetik nominal sendiri,
+  // kasir memastikan uang masuk sebelum menyimpan. Tanpa QRIS toko, QRIS dicatat manual seperti dulu.
+  const { data: qris, isLoading: qrisLoading } = useQuery({
+    queryKey: ['qris-profiles', 'warehouse', warehouseId],
+    queryFn: () => getWarehouseQris(warehouseId as number),
+    enabled: open && showQris,
+  })
   // Field uang diterima + kembalian cuma buat tunai di penjualan; di pembelian selalu dilewati.
   const showTendered = isCash && !isPurchase
   const amountNum = Number(amount) || 0
@@ -66,6 +80,7 @@ export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, k
         // Metode selain CASH: samain dengan `amount` (tidak ada konsep "kembalian" di luar tunai
         // fisik — QRIS/transfer/dst selalu pas per definisi).
         amount_tendered: showTendered ? amountTenderedNum : amountNum,
+        reference: isCash ? null : reference.trim() || null,
         payment_date: paymentDate,
         notes: notes.trim() || null,
       }),
@@ -158,6 +173,38 @@ export function PaymentFormModal({ open, onClose, invoiceId, remainingBalance, k
               </p>
             )}
           </>
+        )}
+        {showQris && (
+          <div className="rounded-md border border-slate-200 p-3 text-center">
+            {qrisLoading ? (
+              <p className="text-sm text-slate-500">{t('Memuat...')}</p>
+            ) : qris?.data ? (
+              <>
+                <div className="inline-block bg-white p-2">
+                  <QRCodeSVG value={qris.data.qr_string} size={176} level="M" />
+                </div>
+                <p className="mt-2 font-semibold text-slate-900">{qris.data.merchant_name}</p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {t('Minta pelanggan scan lalu ketik nominal {total}. Simpan setelah uang masuk.', {
+                    total: formatRupiah(amountNum),
+                  })}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-slate-500">
+                {t('QRIS toko belum diatur. Atur di halaman detail warehouse supaya QR tampil di sini.')}
+              </p>
+            )}
+          </div>
+        )}
+        {paymentMethod !== '' && !isCash && (
+          <TextField
+            label={t('No. Referensi (opsional)')}
+            maxLength={64}
+            placeholder={t('Misalnya 4 digit terakhir nomor transaksi')}
+            value={reference}
+            onChange={(e) => setReference(e.target.value)}
+          />
         )}
         <TextField
           label={t('Tanggal Pembayaran')}

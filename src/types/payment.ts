@@ -38,6 +38,8 @@ export interface Payment {
   amount_tendered: string
   change_amount: string
   payment_method: string
+  // Referensi pembayaran itu sendiri (opsional), mis. 4 digit terakhir nomor transaksi QRIS.
+  reference?: string | null
   payment_date: string
   notes: string | null
   created_at: string
@@ -50,6 +52,7 @@ export interface PaymentInput {
   // Opsional — cuma relevan untuk `payment_method: 'CASH'`. Kalau tidak dikirim, backend
   // defaultkan ke `amount` (pembayaran pas, tidak ada kembalian).
   amount_tendered?: number
+  reference?: string | null
   payment_date: string
   notes?: string | null
 }

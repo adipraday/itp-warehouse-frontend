@@ -35,7 +35,7 @@ export function Modal({ open, onClose, title, children }: ModalProps) {
         aria-label={t('Tutup modal')}
         onClick={onClose}
       />
-      <div className="relative w-full max-w-md rounded-lg bg-white p-6 shadow-xl">
+      <div className="relative max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
         {title && <h2 className="text-base font-semibold text-slate-900">{t(title)}</h2>}
         <div className={title ? 'mt-4' : ''}>{children}</div>
       </div>

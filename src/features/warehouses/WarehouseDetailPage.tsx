@@ -9,6 +9,7 @@ import { getWarehouse, getWarehouseStockSummary, listWarehouseStocks } from '../
 import type { WarehouseStock } from '../../types/warehouse'
 import { useI18n } from '../../i18n/useI18n'
 import { tk } from '../../i18n/i18n'
+import { QrisProfileCard } from '../qris/QrisProfileCard'
 
 const columns: DataTableColumn<WarehouseStock>[] = [
   { key: 'sku', header: 'SKU', render: (row) => row.sku },
@@ -83,6 +84,11 @@ export default function WarehouseDetailPage() {
           <SummaryCard label={t('Out of Stock')} value={formatNumber(summary.data.out_of_stock_count)} warn />
         </div>
       )}
+
+      <h2 className="mt-8 mb-3 text-sm font-semibold text-slate-700">{t('QRIS Toko')}</h2>
+      <div className="max-w-xl">
+        <QrisProfileCard warehouseId={warehouseId} />
+      </div>
 
       <h2 className="mt-8 mb-3 text-sm font-semibold text-slate-700">{t('Stok per Item')}</h2>
       <DataTable
