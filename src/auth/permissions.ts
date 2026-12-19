@@ -29,6 +29,7 @@ export type Resource =
   | 'returns'
   | 'payments'
   | 'item-requests'
+  | 'qris-profiles'
 
 /**
  * Terjemahan matrix role §5 frontend-integration-guide.md. `complete`/`cancel` diperlakukan
@@ -70,6 +71,9 @@ const WRITE_MATRIX: Record<Resource, Role[]> = {
   payments: ['super-admin', 'admin-bu', 'admin-warehouse', 'finance', 'kasir-sales'],
   // Permintaan barang ke gudang (2026-10-24): semua peran kerja boleh mengajukan; owner hanya melihat.
   'item-requests': ['super-admin', 'admin-bu', 'admin-warehouse', 'staff-gudang', 'kasir-sales', 'purchasing', 'finance'],
+  // QRIS statis toko (2026-12-19). admin-warehouse hanya untuk warehouse-nya sendiri; QRIS default BU
+  // hanya admin-bu (dicek backend).
+  'qris-profiles': ['super-admin', 'admin-bu', 'admin-warehouse'],
 }
 
 const APPROVE_MATRIX: Partial<Record<Resource, Role[]>> = {

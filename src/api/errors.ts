@@ -64,6 +64,11 @@ export const ERROR_MESSAGES: Record<string, string> = {
   // Paket langganan — 402 SUBSCRIPTION_FEATURE_NOT_AVAILABLE / SUBSCRIPTION_QUOTA_EXCEEDED sengaja tidak
   // di-override di sini: pesan backend sudah menyebut paket dan kuotanya.
   NO_COMPANY: tk('Akun ini tidak terhubung ke company mana pun.'),
+  // QRIS statis toko (2026-12-19).
+  QRIS_MALFORMED: tk('QR ini bukan kode QRIS yang valid.'),
+  QRIS_CHECKSUM: tk('QR terbaca tidak utuh. Coba foto ulang yang lebih jelas.'),
+  QRIS_NOT_INDONESIAN: tk('QR ini bukan QRIS pembayaran Indonesia.'),
+  QRIS_NOT_STATIC: tk('Ini QR sekali pakai dengan nominal tetap. Gunakan stiker QRIS cetak (statis) toko Anda.'),
 }
 
 export function getErrorMessage(error: unknown): string {

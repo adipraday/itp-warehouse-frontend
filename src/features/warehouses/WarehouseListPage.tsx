@@ -15,11 +15,14 @@ import { usePermissions } from '../../auth/permissions'
 import { BuLabel } from '../../components/BuLabel'
 import { hasMultipleBuIds } from '../../utils/bu'
 import { useI18n } from '../../i18n/useI18n'
+import { useAuth } from '../../auth/useAuth'
+import { QrisProfileCard } from '../qris/QrisProfileCard'
 
 export default function WarehouseListPage() {
   const { t } = useI18n()
   const { canWrite } = usePermissions()
   const canManage = canWrite('warehouses')
+  const { user } = useAuth()
   const [page, setPage] = useState(1)
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Warehouse | null>(null)
@@ -121,6 +124,13 @@ export default function WarehouseListPage() {
           </button>
         )}
       </div>
+
+      {canManage && user?.bu_id != null && (
+        <div className="mb-6 max-w-xl">
+          <h2 className="mb-2 text-sm font-semibold text-slate-700">{t('QRIS Default Business Unit')}</h2>
+          <QrisProfileCard warehouseId={null} buId={user.bu_id} />
+        </div>
+      )}
 
       {isError ? (
         <ErrorState error={error} />
