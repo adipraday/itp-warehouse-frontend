@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 import Layout from './routes/Layout'
 import HealthCheckPage from './routes/HealthCheckPage'
@@ -53,6 +54,19 @@ import UnusualActivityPage from './features/ownerInsights/UnusualActivityPage'
 import NotificationListPage from './features/notifications/NotificationListPage'
 import SubscriptionPage from './features/subscriptions/SubscriptionPage'
 import { useI18n } from './i18n/useI18n'
+import { useAuth } from './auth/useAuth'
+
+// Hanya untuk pengunjung yang belum login; dimuat terpisah supaya aplikasi kasir tidak ikut mengunduhnya.
+const LandingPage = lazy(() => import('./features/landing/LandingPage'))
+const SignupPage = lazy(() => import('./features/signup/SignupPage'))
+const VerifySignupPage = lazy(() => import('./features/signup/VerifySignupPage'))
+
+/** `/`: yang sudah login langsung ke dashboard, selain itu halaman depan. */
+function HomePage() {
+  const { status } = useAuth()
+  if (status === 'loading') return null
+  return status === 'authenticated' ? <Navigate to="/dashboard" replace /> : <LandingPage />
+}
 
 export default function App() {
   const { t } = useI18n()
@@ -60,7 +74,11 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <Suspense fallback={null}>
       <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/daftar" element={<SignupPage />} />
+        <Route path="/daftar/verifikasi" element={<VerifySignupPage />} />
         <Route path="/health" element={<HealthCheckPage />} />
         <Route path="/login" element={<LoginPage />} />
         {/* §7A auth-backend-requirements.md — belum ada sesi, sama seperti /login. Satu endpoint
@@ -84,7 +102,6 @@ export default function App() {
             <Route path="/outbounds/:id/print" element={<InventoryTransactionPrintPage kind="outbound" />} />
 
             <Route element={<Layout />}>
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/profile" element={<ProfilePage />} />
               {/* Inbox notifikasi — self-scoped ke user login, tidak digating role (sama seperti Profile). */}
@@ -204,6 +221,7 @@ export default function App() {
           </Route>
         </Route>
       </Routes>
+      </Suspense>
     </BrowserRouter>
   )
 }

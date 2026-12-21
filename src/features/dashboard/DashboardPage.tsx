@@ -20,6 +20,7 @@ import {
 } from '../../api/dashboard'
 import { listLowStock, listOutOfStock } from '../../api/stocks'
 import { useI18n } from '../../i18n/useI18n'
+import { SetupChecklist } from './SetupChecklist'
 
 export default function DashboardPage() {
   const { t } = useI18n()
@@ -85,6 +86,8 @@ export default function DashboardPage() {
   return (
     <div>
       <h1 className="mb-6 text-xl font-semibold text-slate-900">{t('Dashboard')}</h1>
+
+      <SetupChecklist />
 
       <div className="mb-6 max-w-xs">
         <WarehouseSelect

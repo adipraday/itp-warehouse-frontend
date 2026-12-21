@@ -11,6 +11,7 @@ import { useI18n } from '../i18n/useI18n'
 import { LanguageSwitcher } from '../components/LanguageSwitcher'
 import { translate } from '../i18n/i18n'
 import { SubscriptionRequiredDialog } from '../features/subscriptions/SubscriptionNotice'
+import { TrialBanner } from '../features/subscriptions/TrialBanner'
 
 interface NavItem {
   to: string
@@ -267,6 +268,7 @@ export default function Layout() {
         </nav>
       </aside>
 
+      <TrialBanner />
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8 print:max-w-none print:p-0">
         <Outlet />
       </main>

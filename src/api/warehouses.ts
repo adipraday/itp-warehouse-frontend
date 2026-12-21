@@ -17,6 +17,11 @@ export function createWarehouse(body: WarehouseInput) {
   return apiPost<ApiDetailResponse<Warehouse>>('/warehouses', body)
 }
 
+// Gudang utama BU: dibuat kalau belum ada, dikembalikan apa adanya kalau sudah (aman diulang).
+export function provisionDefaultWarehouse(buId: number) {
+  return apiPost<ApiDetailResponse<Warehouse>>('/warehouses/provision-default', { bu_id: buId })
+}
+
 export function updateWarehouse(id: number, body: WarehouseInput) {
   return apiPut<ApiDetailResponse<Warehouse>>(`/warehouses/${id}`, body)
 }
