@@ -1,6 +1,7 @@
 import * as authStore from './authStore'
 import { AuthApiError } from './authApi'
 import { translate } from '../i18n/i18n'
+import { emitSubscriptionRequired } from '../api/subscriptionEvents'
 
 const AUTH_BASE_URL = import.meta.env.VITE_AUTH_API_URL as string
 
@@ -61,6 +62,8 @@ async function request<T>(
 
     const message = json?.message ?? translate('Request gagal dengan status {status}', { status: res.status })
     const code = json?.code ?? 'AUTH_ERROR'
+    // Kuota user penuh / trial habis: dialog global yang sama dengan warehouse-backend.
+    if (res.status === 402) emitSubscriptionRequired({ code, message, details: json?.details ?? [] })
     throw new AuthApiError(message, code, res.status)
   }
 

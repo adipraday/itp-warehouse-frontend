@@ -40,6 +40,7 @@ export default function SubscriptionPage() {
   const { data, isError, error, isLoading } = useMySubscription()
   const current = data?.data
   const subscription = current?.subscription ?? null
+  const trialExpired = subscription?.access === 'read_only'
 
   return (
     <div className="space-y-6">
@@ -67,14 +68,30 @@ export default function SubscriptionPage() {
                       <span className="text-2xl font-semibold text-slate-900">{subscription.plan_name}</span>
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          subscription.status === 'active' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                          trialExpired
+                            ? 'bg-red-100 text-red-700'
+                            : subscription.status === 'active'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : subscription.status === 'trial'
+                                ? 'bg-blue-100 text-blue-700'
+                                : 'bg-amber-100 text-amber-700'
                         }`}
                       >
-                        {subscription.status === 'active' ? t('Aktif') : t('Ditangguhkan')}
+                        {trialExpired
+                          ? t('Masa coba habis')
+                          : subscription.status === 'active'
+                            ? t('Aktif')
+                            : subscription.status === 'trial'
+                              ? t('Masa coba')
+                              : t('Ditangguhkan')}
                       </span>
                     </div>
                     <p className="mt-2 text-sm text-slate-500">
-                      {t('Berlangganan sejak {date}', { date: formatDate(subscription.started_on) })}
+                      {subscription.status !== 'trial'
+                        ? t('Berlangganan sejak {date}', { date: formatDate(subscription.started_on) })
+                        : trialExpired
+                          ? t('Masa coba berakhir {date}. Data tetap bisa dilihat; hubungi kami untuk memilih paket dan melanjutkan.', { date: formatDate(subscription.trial_ends_on) })
+                          : t('Masa coba sampai {date}. Belum ada tagihan selama masa coba.', { date: formatDate(subscription.trial_ends_on) })}
                     </p>
                   </>
                 ) : (

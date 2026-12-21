@@ -13,11 +13,17 @@ export interface UsageEntry {
 
 export interface BillingSubscription {
   id: number
-  status: 'active' | 'paused'
+  status: 'active' | 'paused' | 'trial'
   plan_id: number
   plan_name: string
   started_on: string
   ended_on: string | null
+  /** Hari terakhir trial (inklusif). */
+  trial_ends_on?: string | null
+  /** Sisa hari setelah hari ini: 0 di hari terakhir (masih akses penuh). null kalau bukan trial. */
+  trial_days_left?: number | null
+  /** `read_only` = trial habis: semua penulisan dijawab 402 SUBSCRIPTION_TRIAL_EXPIRED. */
+  access?: 'full' | 'read_only'
 }
 
 export interface CompanySubscription {

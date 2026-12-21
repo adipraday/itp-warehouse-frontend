@@ -8,7 +8,7 @@ import { usePermissions } from '../../auth/permissions'
 import { useI18n } from '../../i18n/useI18n'
 
 /**
- * Dialog global untuk setiap jawaban 402 dari backend (fitur di luar paket / kuota penuh), di halaman
+ * Dialog global untuk setiap jawaban 402 dari backend (fitur di luar paket / kuota penuh / trial habis), di halaman
  * mana pun asalnya. Dipasang sekali di Layout. Telat bayar tidak lewat sini: billing menonaktifkan
  * company di auth, sehingga user tidak bisa login sampai tagihan dibayar.
  */
@@ -31,7 +31,12 @@ export function SubscriptionRequiredDialog() {
 
   if (!detail) return null
 
-  const title = detail.code === 'SUBSCRIPTION_QUOTA_EXCEEDED' ? t('Kuota paket sudah penuh') : t('Fitur tidak termasuk paket Anda')
+  const title =
+    detail.code === 'SUBSCRIPTION_TRIAL_EXPIRED'
+      ? t('Masa coba sudah berakhir')
+      : detail.code === 'SUBSCRIPTION_QUOTA_EXCEEDED'
+        ? t('Kuota paket sudah penuh')
+        : t('Fitur tidak termasuk paket Anda')
   const manager = canViewSubscription()
   const close = () => setDetail(null)
 
