@@ -26,6 +26,38 @@ export interface BillingSubscription {
   access?: 'full' | 'read_only'
 }
 
+export interface PlanOption {
+  id: number
+  name: string
+  /** Per bulan, sebelum PPN. */
+  base_price: number
+  tax_amount: number
+  total: number
+  entitlements: Record<string, unknown> | null
+  /** Batas paket yang sudah terlampaui pemakaian sekarang. Kosong = cukup. */
+  over_limits: { resource: QuotaResource; limit: number; used: number }[]
+}
+
+export interface PlanChoice {
+  /** Hanya selama trial (termasuk setelah habis). */
+  can_choose: boolean
+  selected_plan_id: number | null
+  tax_rate_bp: number
+  plans: PlanOption[]
+  invoice: {
+    number: string
+    status: 'issued' | 'paid'
+    /** Tagihan pertama trial: tidak wajib dibayar. */
+    is_offer: boolean
+    total: number
+    balance: number
+    period_start: string
+    period_end: string
+    due_date: string
+    pay_url: string | null
+  } | null
+}
+
 export interface CompanySubscription {
   company_id: number
   /** false = billing tidak bisa dihubungi / belum dikonfigurasi. */
