@@ -4,13 +4,14 @@ import { BILLING_PORTAL_URL, SUPPORT_EMAIL, SUPPORT_PHONE } from '../../config/c
 import { useI18n } from '../../i18n/useI18n'
 import { formatDate } from '../../utils/date'
 import type { CompanySubscription } from '../../types/subscription'
+import { PlanChoice } from './PlanChoice'
 import { UsageBars } from './UsageBars'
 import { useMySubscription } from './useMySubscription'
 import { ALL_FEATURES, BASE_FEATURES, FEATURE_LABELS } from './subscriptionLabels'
 
 // Paket company (owner, admin-bu). Paket, harga, dan tagihan diatur di billing (admin center):
-// halaman ini hanya menampilkan paket yang sedang dipakai, fitur, dan pemakaian vs batasnya.
-// Tagihan dilihat & dibayar owner di Portal Tagihan; ganti paket lewat tim kami.
+// halaman ini menampilkan paket yang sedang dipakai, fitur, dan pemakaian vs batasnya. Paket pertama
+// setelah trial dipilih & dibayar di sini (PlanChoice); selebihnya lewat Portal Tagihan dan tim kami.
 
 function upgradeMailto(current: CompanySubscription) {
   const subject = `[Warkas] Ganti paket — company #${current.company_id}`
@@ -90,7 +91,7 @@ export default function SubscriptionPage() {
                       {subscription.status !== 'trial'
                         ? t('Berlangganan sejak {date}', { date: formatDate(subscription.started_on) })
                         : trialExpired
-                          ? t('Masa coba berakhir {date}. Data tetap bisa dilihat; hubungi kami untuk memilih paket dan melanjutkan.', { date: formatDate(subscription.trial_ends_on) })
+                          ? t('Masa coba berakhir {date}. Data tetap bisa dilihat; pilih paket untuk melanjutkan.', { date: formatDate(subscription.trial_ends_on) })
                           : t('Masa coba sampai {date}. Belum ada tagihan selama masa coba.', { date: formatDate(subscription.trial_ends_on) })}
                     </p>
                   </>
@@ -128,6 +129,8 @@ export default function SubscriptionPage() {
             </div>
           </section>
 
+          {subscription && <PlanChoice onTrial={subscription.status === 'trial'} trialExpired={trialExpired} />}
+
           <section className="grid gap-4 md:grid-cols-2">
             <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-slate-900">{t('Tagihan & pembayaran')}</h2>
@@ -147,7 +150,7 @@ export default function SubscriptionPage() {
                 </>
               ) : (
                 <p className="mt-1 text-sm text-slate-500">
-                  {t('Tagihan langganan dikirim ke owner company dan dibayar lewat Portal Tagihan.')}
+                  {t('Tagihan dikirim ke e-mail kontak penagihan company Anda, lengkap dengan link bayar.')}
                 </p>
               )}
             </div>
